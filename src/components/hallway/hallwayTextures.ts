@@ -298,17 +298,26 @@ export function createDoorSignTexture(
   isDark: boolean,
   maxAnisotropy: number,
 ): THREE.CanvasTexture {
+  // Logical layout space stays 768x256; the canvas is rendered at 2x so the
+  // plaque stays sharp when read from across the corridor. Every drawing
+  // coordinate and font size below is expressed in logical units and scaled
+  // by SIGN_SCALE, so the layout is identical at either resolution.
+  const SIGN_SCALE = 2;
   const w = 768;
   const h = 256;
   const canvas = document.createElement("canvas");
-  canvas.width = w;
-  canvas.height = h;
+  canvas.width = w * SIGN_SCALE;
+  canvas.height = h * SIGN_SCALE;
   const ctx = canvas.getContext("2d")!;
+
+  // Work in logical units from here on.
+  ctx.scale(SIGN_SCALE, SIGN_SCALE);
 
   // The door group is turned 180° so its facade faces the corridor, which
   // leaves this plaque's front face pointing into the wall: visitors read the
   // back of the plane, so every sign came out mirrored. Draw the artwork
   // pre-mirrored so it reads left-to-right from the corridor side.
+  // Applied after the scale, so the mirror spans the full device width.
   ctx.translate(w, 0);
   ctx.scale(-1, 1);
 

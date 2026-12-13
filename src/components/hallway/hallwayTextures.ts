@@ -293,71 +293,123 @@ export function createSigilTexture(maxAnisotropy: number): THREE.CanvasTexture {
 /* Door signage                                                        */
 /* ------------------------------------------------------------------ */
 
+function wrapSignTitle(ctx: CanvasRenderingContext2D, title: string, maxWidth: number): string[] {
+  const words = title.trim().replace(/\s+/g, " ").split(" ");
+  if (words.length === 0) return [""];
+
+  const lines: string[] = [];
+  let current = "";
+  for (const word of words) {
+    const candidate = current ? `${current} ${word}` : word;
+    if (current && ctx.measureText(candidate).width > maxWidth) {
+      lines.push(current);
+      current = word;
+    } else {
+      current = candidate;
+    }
+  }
+  if (current) lines.push(current);
+  return lines.slice(0, 2);
+}
+
 export function createDoorSignTexture(
   door: SceneDoor,
   isDark: boolean,
   maxAnisotropy: number,
 ): THREE.CanvasTexture {
-  // Logical layout space stays 768x256; the canvas is rendered at 2x so the
-  // plaque stays sharp when read from across the corridor. Every drawing
-  // coordinate and font size below is expressed in logical units and scaled
-  // by SIGN_SCALE, so the layout is identical at either resolution.
+  // A wide, shallow architectural plaque rendered at 2x keeps small type and
+  // edge details crisp when the visitor approaches the door.
   const SIGN_SCALE = 2;
-  const w = 768;
-  const h = 256;
+  const w = 1024;
+  const h = 384;
   const canvas = document.createElement("canvas");
   canvas.width = w * SIGN_SCALE;
   canvas.height = h * SIGN_SCALE;
   const ctx = canvas.getContext("2d")!;
 
-  // Work in logical units from here on.
   ctx.scale(SIGN_SCALE, SIGN_SCALE);
 
-  // The door group is turned 180° so its facade faces the corridor, which
-  // leaves this plaque's front face pointing into the wall: visitors read the
-  // back of the plane, so every sign came out mirrored. Draw the artwork
-  // pre-mirrored so it reads left-to-right from the corridor side.
-  // Applied after the scale, so the mirror spans the full device width.
+  // The doorway facade is rotated 180° toward the corridor. Pre-mirror the
+  // texture so visitors read the plaque normally from the front face.
   ctx.translate(w, 0);
   ctx.scale(-1, 1);
 
   const accent = !isDark && door.accentHex.toUpperCase() === "#FFFFFF" ? "#18181b" : door.accentHex;
+  const brass = isDark ? "#d5b06b" : "#9f7841";
+  const ink = isDark ? "#f8f4eb" : "#231f1a";
+  const muted = isDark ? "rgba(248,244,235,0.66)" : "rgba(35,31,26,0.68)";
+  const x = 34;
+  const innerW = w - x * 2;
 
-  const bg = ctx.createLinearGradient(0, 0, 0, h);
-  bg.addColorStop(0, isDark ? "#15161d" : "#221e1b");
-  bg.addColorStop(1, isDark ? "#0b0c11" : "#151311");
-  ctx.fillStyle = bg;
-  ctx.fillRect(0, 0, w, h);
+  // Solid metal body, softened corners, recessed inner border, and four
+  // fasteners make this read as a mounted sign rather than a floating label.
+  const body = ctx.createLinearGradient(0, 0, 0, h);
+  body.addColorStop(0, isDark ? "#35343a" : "#f0ebe2");
+  body.addColorStop(0.48, isDark ? "#1d1f25" : "#d9d0c2");
+  body.addColorStop(1, isDark ? "#0d0f14" : "#b9ad9c");
+  ctx.fillStyle = body;
+  ctx.beginPath();
+  ctx.roundRect(10, 10, w - 20, h - 20, 18);
+  ctx.fill();
 
-  ctx.strokeStyle = isDark ? accent : "#d6b26e";
-  ctx.lineWidth = 4;
-  ctx.strokeRect(7, 7, w - 14, h - 14);
+  ctx.strokeStyle = brass;
+  ctx.lineWidth = 3;
+  ctx.stroke();
+  ctx.strokeStyle = isDark ? "rgba(255,255,255,0.16)" : "rgba(35,31,26,0.18)";
+  ctx.lineWidth = 1;
+  ctx.strokeRect(24, 24, w - 48, h - 48);
 
-  ctx.fillStyle = isDark ? accent : "#d6b26e";
-  ctx.font = '500 20px "DM Mono", monospace';
+  for (const [sx, sy] of [
+    [31, 31],
+    [w - 31, 31],
+    [31, h - 31],
+    [w - 31, h - 31],
+  ]) {
+    ctx.fillStyle = isDark ? "#8d8b86" : "#776b5b";
+    ctx.beginPath();
+    ctx.arc(sx, sy, 5, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.strokeStyle = "rgba(255,255,255,0.24)";
+    ctx.lineWidth = 1;
+    ctx.stroke();
+  }
+
+  ctx.fillStyle = isDark ? accent : brass;
+  ctx.font = '500 18px "DM Mono", monospace';
   const tag = door.isExit
     ? "EXIT · LEAVES RADARME"
     : door.isWing
-      ? `WING ${door.number} · TWO DOORS`
+      ? `WING ${door.number} · TWO DESTINATIONS`
       : `ROOM ${door.number} · DIRECT ENTRY`;
-  ctx.fillText(tag, 30, 46);
+  ctx.fillText(tag, x, 64);
 
-  const lines = door.signLabel.split("\n");
-  ctx.fillStyle = "#ffffff";
-  ctx.font = '600 44px "Oswald", "Archivo", sans-serif';
-  ctx.fillText(lines[0].toUpperCase(), 30, 108, w - 60);
-  if (lines[1]) {
-    ctx.font = '600 30px "Oswald", "Archivo", sans-serif';
-    ctx.fillText(lines[1].toUpperCase(), 30, 146, w - 60);
-  }
+  // Fit the title by wrapping words, never by passing maxWidth to fillText
+  // (which horizontally compresses long names and creates the old overspace).
+  ctx.fillStyle = ink;
+  let titleSize = 58;
+  let lines: string[] = [];
+  do {
+    ctx.font = `600 ${titleSize}px "Oswald", "Archivo", sans-serif`;
+    lines = wrapSignTitle(ctx, door.signLabel.replace(/\n/g, " "), innerW);
+    titleSize -= 2;
+  } while (lines.some((line) => ctx.measureText(line).width > innerW) && titleSize >= 38);
+  ctx.font = `600 ${titleSize}px "Oswald", "Archivo", sans-serif`;
+  const titleY = lines.length > 1 ? 134 : 148;
+  const titleLeading = titleSize * 0.92;
+  lines.forEach((line, index) =>
+    ctx.fillText(line.toUpperCase(), x, titleY + index * titleLeading),
+  );
 
-  ctx.fillStyle = "rgba(255,255,255,0.78)";
-  ctx.font = '400 20px "Newsreader", Georgia, serif';
-  ctx.fillText(door.subtitle, 30, 190, w - 60);
+  const subtitle = door.subtitle.replace(/\s+/g, " ").trim();
+  ctx.fillStyle = muted;
+  ctx.font = '400 21px "Newsreader", Georgia, serif';
+  const subtitleY = lines.length > 1 ? 252 : 226;
+  ctx.fillText(subtitle, x, subtitleY, innerW - 190);
 
-  ctx.fillStyle = isDark ? accent : "#d6b26e";
-  ctx.font = '500 18px "DM Mono", monospace';
-  ctx.fillText(door.isExit ? "CLICK TO LEAVE →" : "CLICK TO ENTER →", 30, 226);
+  ctx.fillStyle = isDark ? accent : brass;
+  ctx.font = '500 16px "DM Mono", monospace';
+  ctx.textAlign = "right";
+  ctx.fillText(door.isExit ? "OPEN EXIT  →" : "ENTER  →", w - x, subtitleY);
 
   const tex = new THREE.CanvasTexture(canvas);
   tex.colorSpace = THREE.SRGBColorSpace;

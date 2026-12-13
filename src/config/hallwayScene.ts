@@ -138,13 +138,14 @@ export interface HallwayScene {
 }
 
 /* ------------------------------------------------------------------ */
-/* Hero imagery — the remRADAR / RADARSite hero set                    */
+/* Hero imagery — the owner-supplied, locally bundled wall set          */
 /* ------------------------------------------------------------------ */
 
 /**
- * The wall images are the remRADAR / RADARSite hero images already shipped in
- * this repository (`public/media/drive-hero`). They are 1080×1920 portrait
- * hero art, which is why the frames are portrait.
+ * The wall images are the owner-supplied set bundled in this repository under
+ * `public/media/drive-hero`. They are 1080×1920 portrait art. This is a fixed
+ * local gallery source: hallway rendering never reads RADARSite input or an
+ * external feed for its wall images.
  */
 export const HALLWAY_HERO_IMAGES: Array<{
   src: string;
@@ -411,7 +412,7 @@ export function exitDoor(scene: HallwayScene): SceneDoor | undefined {
 /* ------------------------------------------------------------------ */
 
 /**
- * The drive-hero set ships 47 portraits; the walk-in gallery hangs the
+ * The locally bundled wall set ships 47 portraits; the walk-in gallery hangs the
  * first 12. The remaining portraits belong to the opposite wall face and
  * are revealed when the visitor looks back. The renderer hangs these on
  * the inner face; the data stays here so the zip set can grow in one place.

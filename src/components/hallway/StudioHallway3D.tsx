@@ -670,7 +670,7 @@ export const StudioHallway3D = forwardRef<StudioHallwayHandle, StudioHallway3DPr
       const kickGeo = track(new THREE.BoxGeometry(1.46, 0.22, 0.09));
       const handleGeo = track(new THREE.BoxGeometry(0.2, 0.04, 0.08));
       const portalGeo = track(new THREE.PlaneGeometry(1.62, 2.8));
-      const signGeo = track(new THREE.PlaneGeometry(1.7, 0.58));
+      const signGeo = track(new THREE.PlaneGeometry(1.96, 0.74));
       const glowGeo = track(new THREE.PlaneGeometry(2.8, 2.8));
       const hitGeo = track(new THREE.BoxGeometry(2.1, 3.2, 0.5));
       const thresholdGeo = track(new THREE.BoxGeometry(1.9, 0.03, 0.4));
@@ -774,7 +774,7 @@ export const StudioHallway3D = forwardRef<StudioHallwayHandle, StudioHallway3DPr
           }),
         );
         const sign = new THREE.Mesh(signGeo, signMat);
-        sign.position.set(0, DOOR_HEIGHT + 0.62, -0.06);
+        sign.position.set(0, DOOR_HEIGHT + 0.7, -0.06);
         group.add(sign);
 
         const hit = new THREE.Mesh(hitGeo, track(new THREE.MeshBasicMaterial({ visible: false })));
@@ -857,7 +857,9 @@ export const StudioHallway3D = forwardRef<StudioHallwayHandle, StudioHallway3DPr
       };
       const artW = HALLWAY_FRAME_W - 0.16;
       const artH = HALLWAY_FRAME_H - 0.18;
-      const artTargetAspect = artW / artH;
+      // The supplied wall set is 9:16. The frame opening matches it, so the
+      // complete artwork is visible instead of being cropped by a cover fit.
+      const artTargetAspect = 9 / 16;
 
       const outerFrameW = HALLWAY_FRAME_W + 0.14;
       const outerFrameH = HALLWAY_FRAME_H + 0.14;

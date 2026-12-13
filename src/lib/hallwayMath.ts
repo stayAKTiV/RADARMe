@@ -29,8 +29,11 @@ export const HALLWAY_EYE_Y = 1.72;
 export const HALLWAY_WALK_RADIUS_MOBILE = 14.3;
 
 export const HALLWAY_FRAME_Y = 2.05;
-export const HALLWAY_FRAME_W = 1.42;
-export const HALLWAY_FRAME_H = 2.12;
+// The owner-supplied hallway set is 1080×1920 (9:16). Keep the art opening at
+// that ratio so the complete image remains visible instead of being cropped by
+// a cover fit inside the architectural frame.
+export const HALLWAY_FRAME_W = 1.24;
+export const HALLWAY_FRAME_H = 2.2;
 
 /** Yaw offset from tangent: gentle neutral forward angle down the curved gallery. */
 export const HALLWAY_WALK_YAW = 0.34;

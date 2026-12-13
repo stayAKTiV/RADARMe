@@ -130,6 +130,91 @@ owner. Correct the doc when you next touch it.
    **not** safe merge foundations. Do not rebase them onto your work or treat
    their code as current.
 
+### 3.1a The push path — read before you touch a branch
+
+There is **one** working way to get code into this repository, and one fallback.
+Test which you have before you start writing, not after.
+
+**Test the credential first.** One command, no side effects:
+
+```bash
+curl -sS -o /dev/null -w '%{http_code}\n' \
+  -H "Authorization: Bearer $GH_TOKEN" \
+  https://api.github.com/repos/stayAKTiV/RADARMe/git/ref/heads/main
+```
+
+`200` means the token can *read*. It says **nothing** about writing. The only
+write test that counts is creating a throwaway ref:
+
+```bash
+curl -sS -o /dev/null -w '%{http_code}\n' -X POST \
+  -H "Authorization: Bearer $GH_TOKEN" \
+  -H "Accept: application/vnd.github+json" \
+  https://api.github.com/repos/stayAKTiV/RADARMe/git/refs \
+  -d '{"ref":"refs/heads/probe/write-test","sha":"<main-sha>"}'
+```
+
+`201` → you have Contents: write, use the direct path. `403` → use the API path.
+Delete the probe ref immediately afterwards if it was created.
+
+**Do not diagnose write access from `/repos/:owner/:repo`.** Its
+`permissions.push` field reports the **account's** role on the repository
+(`remRADAR` is an admin, so it always reads `true`), not the token's grant. Two
+agents have already wasted a cycle on that false positive. The authoritative
+signal is the `x-accepted-github-permissions` header on a failed write, and the
+body `Resource not accessible by personal access token`.
+
+#### Path 1 — direct git push (preferred, requires Contents: write)
+
+```bash
+git clone "https://x-access-token:${GH_TOKEN}@github.com/stayAKTiV/RADARMe.git"
+cd RADARMe
+git checkout -b feat/<scope>
+# ... work ...
+git push origin feat/<scope>
+```
+
+Never place the token in a remote URL that gets committed, and never echo it.
+If `git push` returns `403` with `remote: Permission to stayAKTiV/RADARMe.git
+denied to remRADAR`, stop — the token has no Contents: write. Fall back.
+
+#### Path 2 — API commit path (fallback, works with the current token)
+
+The GitHub MCP tools carry their **own** credential, which is write-capable and
+is *not* the PAT in `GH_TOKEN`. This is why PRs #15 and #16 exist even though
+the PAT cannot create a ref. Use:
+
+- `GITHUB_COMMIT_MULTIPLE_FILES` — `owner`, `repo`, `branch`, `message`,
+  `upserts[]`, and `base_branch` when creating a new branch
+- `GITHUB_CREATE_A_PULL_REQUEST` — `owner`, `repo`, `title`, `head`, `base`
+
+Practical constraints of this path:
+
+1. **Whole-file writes only.** There is no diff application. You edit the file in
+   the sandbox, then send its complete new content.
+2. **No `.git` history.** You cannot rebase, amend, or force-push. Every change
+   is a new commit on the branch tip.
+3. **Commit identity is set per call** via `author` / `committer`. Use the
+   project identity, not a personal one.
+4. **Read-modify-write races.** Pass a sensible `max_retries`; the tool refetches
+   HEAD and rebases on `422 not a fast forward`.
+
+#### Which path applies right now
+
+The PAT supplied on 2026-12-13 is **read-only**. Verified: `403` on
+`POST /git/refs`, `403` on `PUT /contents/...`, `403` on `POST /pulls`, `403` on
+`git push`. It also lacks `pull_requests: write` and `workflows: write` — it is
+a read token, not a partially-permissioned write token.
+
+Until the owner grants **Contents: Read and write** and **Pull requests: Read
+and write** on `stayAKTiV/RADARMe`, every agent uses **Path 2**. Fine-grained PAT
+permissions are editable in place (the value is preserved); the owner can fix
+this without issuing a new token. Full evidence and the exact settings are in
+`docs/architecture/GITHUB_ACCESS.md`.
+
+**Never** conclude "the token works" from a successful `git clone` or a `200` on
+a repo read. Read access is granted; write access is separate.
+
 ### 3.2 Architecture
 
 1. **A room is data.** Adding or changing a room must never require a new

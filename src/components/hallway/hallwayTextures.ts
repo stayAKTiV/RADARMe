@@ -312,8 +312,26 @@ function wrapSignTitle(ctx: CanvasRenderingContext2D, title: string, maxWidth: n
   return lines.slice(0, 2);
 }
 
+export interface ArchitecturalDoorSignData {
+  accentHex: string;
+  isExit?: boolean;
+  isWing?: boolean;
+  number: string;
+  signLabel: string;
+  subtitle: string;
+}
+
 export function createDoorSignTexture(
   door: SceneDoor,
+  isDark: boolean,
+  maxAnisotropy: number,
+): THREE.CanvasTexture {
+  return createArchitecturalDoorSignTexture(door, isDark, maxAnisotropy);
+}
+
+/** Shared mounted-plaque token used by the main hallway and enclosed wings. */
+export function createArchitecturalDoorSignTexture(
+  door: ArchitecturalDoorSignData,
   isDark: boolean,
   maxAnisotropy: number,
 ): THREE.CanvasTexture {

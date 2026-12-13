@@ -2,6 +2,7 @@ import { useEffect, useRef } from "react";
 import * as THREE from "three";
 import { ErrorBoundary } from "@/components/ErrorBoundary";
 import type { BranchDoorDestination, StudioDoorway } from "@/config/hallwayRegistry";
+import { createArchitecturalDoorSignTexture } from "./hallwayTextures";
 
 interface WingPassage3DProps {
   wing: StudioDoorway;
@@ -39,23 +40,6 @@ function speckle(
       "rgba(" + l + "," + l + "," + l + "," + (Math.random() * alpha).toFixed(3) + ")";
     ctx.fillRect(x, y, 1 + Math.random() * 2, 1 + Math.random() * 2);
   }
-}
-
-function plaqueTexture(label: string, accent: string): THREE.CanvasTexture {
-  const [canvas, ctx] = makeCanvas(256, 64);
-  ctx.fillStyle = accent;
-  ctx.fillRect(0, 0, 256, 64);
-  ctx.strokeStyle = "rgba(0,0,0,0.35)";
-  ctx.lineWidth = 6;
-  ctx.strokeRect(3, 3, 250, 58);
-  ctx.fillStyle = "#171208";
-  ctx.font = "700 30px system-ui, sans-serif";
-  ctx.textAlign = "center";
-  ctx.textBaseline = "middle";
-  ctx.fillText(label.toUpperCase().slice(0, 18), 128, 34);
-  const tex = new THREE.CanvasTexture(canvas);
-  tex.colorSpace = THREE.SRGBColorSpace;
-  return tex;
 }
 
 /**
@@ -144,11 +128,12 @@ function WingPassageGL({
     if (!container) return;
 
     const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const isDark = !document.documentElement.classList.contains("light");
     const width = container.clientWidth || window.innerWidth;
     const height = container.clientHeight || window.innerHeight;
 
     const scene = new THREE.Scene();
-    scene.background = new THREE.Color(0x080604);
+    scene.background = new THREE.Color(isDark ? 0x080a10 : 0xe8e3da);
 
     const camera = new THREE.PerspectiveCamera(58, width / height, 0.1, 60);
     camera.rotation.order = "YXZ";
@@ -160,7 +145,7 @@ function WingPassageGL({
     });
     renderer.outputColorSpace = THREE.SRGBColorSpace;
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
-    renderer.toneMappingExposure = 1.1;
+    renderer.toneMappingExposure = isDark ? 0.96 : 1.04;
     renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
     renderer.setSize(width, height);
     container.innerHTML = "";
@@ -168,7 +153,7 @@ function WingPassageGL({
 
     // ---- Procedural textures ----
     const [wallCanvas, wallCtx] = makeCanvas(256, 256);
-    wallCtx.fillStyle = "#1b1611";
+    wallCtx.fillStyle = isDark ? "#17191f" : "#e4ddd2";
     wallCtx.fillRect(0, 0, 256, 256);
     speckle(wallCtx, 256, 256, 900, 0.05);
     const wallTex = new THREE.CanvasTexture(wallCanvas);
@@ -177,7 +162,7 @@ function WingPassageGL({
     wallTex.colorSpace = THREE.SRGBColorSpace;
 
     const [floorCanvas, floorCtx] = makeCanvas(256, 256);
-    floorCtx.fillStyle = "#0b0908";
+    floorCtx.fillStyle = isDark ? "#090b10" : "#241f1a";
     floorCtx.fillRect(0, 0, 256, 256);
     speckle(floorCtx, 256, 256, 1400, 0.07);
     const floorTex = new THREE.CanvasTexture(floorCanvas);
@@ -186,14 +171,29 @@ function WingPassageGL({
     floorTex.colorSpace = THREE.SRGBColorSpace;
 
     // ---- Materials ----
-    const wallMat = new THREE.MeshStandardMaterial({ map: wallTex, roughness: 0.95 });
-    const floorMat = new THREE.MeshStandardMaterial({ map: floorTex, roughness: 0.98 });
-    const trimMat = new THREE.MeshStandardMaterial({ color: 0x241f19, roughness: 0.7 });
+    const wallMat = new THREE.MeshStandardMaterial({
+      map: wallTex,
+      color: isDark ? 0x9aa0ad : 0xffffff,
+      roughness: 0.9,
+      metalness: 0.02,
+    });
+    const floorMat = new THREE.MeshStandardMaterial({
+      map: floorTex,
+      color: isDark ? 0x5d5149 : 0x8f745d,
+      roughness: 0.86,
+      metalness: 0.08,
+    });
+    const trimMat = new THREE.MeshStandardMaterial({
+      color: isDark ? 0x171a21 : 0x3a3028,
+      roughness: 0.58,
+      metalness: 0.18,
+    });
     const jambMat = new THREE.MeshStandardMaterial({
-      color: 0x8a5a22,
-      roughness: 0.6,
-      emissive: 0x5c3a10,
-      emissiveIntensity: 0.35,
+      color: isDark ? 0xd8dde6 : 0xf4efe6,
+      roughness: 0.42,
+      metalness: 0.52,
+      emissive: isDark ? 0x1c2433 : 0x181512,
+      emissiveIntensity: isDark ? 0.24 : 0.08,
     });
 
     // ---- Enclosed corridor shell (2.6 wide x 2.9 high x 11 deep) ----
@@ -228,7 +228,10 @@ function WingPassageGL({
 
     const ceiling = new THREE.Mesh(
       new THREE.PlaneGeometry(2.6, 11),
-      new THREE.MeshStandardMaterial({ color: 0x0a0806, roughness: 1 }),
+      new THREE.MeshStandardMaterial({
+        color: isDark ? 0x07090e : 0x302921,
+        roughness: 0.98,
+      }),
     );
     ceiling.rotation.x = Math.PI / 2;
     ceiling.position.y = 2.9;
@@ -246,21 +249,31 @@ function WingPassageGL({
     scene.add(baseEnd);
     const runner = new THREE.Mesh(
       new THREE.PlaneGeometry(1.3, 9.4),
-      new THREE.MeshStandardMaterial({ color: 0x3a1a12, roughness: 1 }),
+      new THREE.MeshStandardMaterial({
+        color: isDark ? 0x3a1715 : 0x6e3427,
+        roughness: 0.96,
+      }),
     );
     runner.rotation.x = -Math.PI / 2;
     runner.position.set(0, 0.011, -0.4);
     scene.add(runner);
 
     // ---- Lighting ----
-    scene.add(new THREE.AmbientLight(0x2a2016, 0.75));
-    const pendantOne = new THREE.PointLight(0xffd9a0, 14, 7, 2);
+    scene.add(
+      new THREE.HemisphereLight(
+        isDark ? 0x51688f : 0xfff6e8,
+        isDark ? 0x100d0b : 0x675347,
+        isDark ? 0.72 : 1.05,
+      ),
+    );
+    scene.add(new THREE.AmbientLight(isDark ? 0x202633 : 0x8c7868, isDark ? 0.42 : 0.3));
+    const pendantOne = new THREE.PointLight(isDark ? 0xffd9a0 : 0xfff1d6, isDark ? 12 : 9, 7, 2);
     pendantOne.position.set(0, 2.5, -2);
     scene.add(pendantOne);
-    const pendantTwo = new THREE.PointLight(0xffd9a0, 12, 7, 2);
+    const pendantTwo = new THREE.PointLight(isDark ? 0xffd9a0 : 0xfff1d6, isDark ? 10 : 8, 7, 2);
     pendantTwo.position.set(0, 2.5, 3);
     scene.add(pendantTwo);
-    const entrySpill = new THREE.PointLight(0xffd9a0, 7, 5, 2);
+    const entrySpill = new THREE.PointLight(isDark ? 0x9ec5ff : 0xffe3c1, isDark ? 5 : 4, 5, 2);
     entrySpill.position.set(0, 1.8, 4.8);
     scene.add(entrySpill);
 
@@ -316,17 +329,36 @@ function WingPassageGL({
       const hinge = new THREE.Group();
       hinge.position.set(idx === 0 ? xCenter - 0.5 : xCenter + 0.5, 0, -5.5);
       scene.add(hinge);
-      const leaf = new THREE.Mesh(new THREE.BoxGeometry(1.0, 2.2, 0.07), trimMat);
+      const leafMat = new THREE.MeshStandardMaterial({
+        color: isDark ? 0x0b0e14 : 0x181412,
+        roughness: 0.72,
+        metalness: 0.16,
+      });
+      const leaf = new THREE.Mesh(new THREE.BoxGeometry(1.0, 2.2, 0.07), leafMat);
       leaf.position.set(idx === 0 ? 0.5 : -0.5, 1.1, 0);
       leaf.userData.doorIndex = idx;
       hinge.add(leaf);
       pickables.push(leaf);
 
+      const inset = new THREE.Mesh(
+        new THREE.BoxGeometry(0.78, 1.72, 0.018),
+        new THREE.MeshStandardMaterial({
+          color: isDark ? 0x151a23 : 0x090807,
+          roughness: 0.48,
+          metalness: 0.26,
+          emissive: accentColor,
+          emissiveIntensity: 0.035,
+        }),
+      );
+      inset.position.set(idx === 0 ? 0.5 : -0.5, 1.12, 0.041);
+      hinge.add(inset);
+
       const trim = new THREE.MeshStandardMaterial({
         color: accentColor,
         emissive: accentColor,
-        emissiveIntensity: 0.55,
-        roughness: 0.5,
+        emissiveIntensity: isDark ? 0.42 : 0.18,
+        roughness: 0.36,
+        metalness: 0.62,
       });
       const stripLeft = new THREE.Mesh(new THREE.BoxGeometry(0.06, 2.36, 0.1), trim);
       stripLeft.position.set(xCenter - 0.55, 1.15, -5.48);
@@ -344,11 +376,38 @@ function WingPassageGL({
       scene.add(stripTop);
       pickables.push(stripTop);
 
-      const plaque = new THREE.Mesh(
-        new THREE.PlaneGeometry(0.9, 0.22),
-        new THREE.MeshBasicMaterial({ map: plaqueTexture(door.label, accent) }),
+      const threshold = new THREE.Mesh(
+        new THREE.BoxGeometry(1.16, 0.045, 0.22),
+        new THREE.MeshStandardMaterial({
+          color: isDark ? 0x9b7a48 : 0x70583e,
+          roughness: 0.34,
+          metalness: 0.7,
+        }),
       );
-      plaque.position.set(xCenter, 2.52, -5.44);
+      threshold.position.set(xCenter, 0.025, -5.38);
+      scene.add(threshold);
+
+      const plaque = new THREE.Mesh(
+        new THREE.PlaneGeometry(1.08, 0.4),
+        new THREE.MeshBasicMaterial({
+          map: createArchitecturalDoorSignTexture(
+            {
+              accentHex: accent,
+              isWing: false,
+              number: idx === 0 ? "A" : "B",
+              signLabel: door.label,
+              subtitle: door.subtitle,
+            },
+            isDark,
+            Math.min(window.devicePixelRatio || 1, 2),
+          ),
+          side: THREE.DoubleSide,
+        }),
+      );
+      // The shared hallway texture is pre-mirrored for its rotated facade;
+      // wing plaques face the camera directly, so restore readable type here.
+      plaque.scale.x = -1;
+      plaque.position.set(xCenter, 2.62, -5.44);
       plaque.userData.doorIndex = idx;
       scene.add(plaque);
       pickables.push(plaque);
@@ -358,7 +417,7 @@ function WingPassageGL({
         new THREE.MeshBasicMaterial({
           color: accentColor,
           transparent: true,
-          opacity: 0.12,
+          opacity: isDark ? 0.16 : 0.1,
           depthWrite: false,
         }),
       );
@@ -366,8 +425,8 @@ function WingPassageGL({
       spill.position.set(xCenter, 0.02, -4.8);
       scene.add(spill);
 
-      const light = new THREE.PointLight(accentColor, 4, 3.5, 2);
-      light.position.set(xCenter, 1.6, -5.0);
+      const light = new THREE.PointLight(accentColor, isDark ? 4.5 : 2.6, 3.8, 2);
+      light.position.set(xCenter, 1.55, -4.92);
       scene.add(light);
 
       doorStates.push({ hinge, trim, light });

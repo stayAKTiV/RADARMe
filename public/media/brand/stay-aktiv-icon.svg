@@ -1,4 +1,8 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024" width="1024" height="1024" role="img" aria-label="STAY AKTIV">
   <title>STAY AKTIV</title>
-  <image href="/media/brand/app-icon-1024.png" x="0" y="0" width="1024" height="1024" />
+  <rect width="1024" height="1024" rx="224" fill="#0a0a0a"/>
+  <circle cx="512" cy="512" r="352" fill="none" stroke="#c8a24a" stroke-width="26" opacity="0.9"/>
+  <circle cx="512" cy="512" r="238" fill="none" stroke="#c8a24a" stroke-width="10" opacity="0.45"/>
+  <path d="M512 274 L560 460 L746 512 L560 564 L512 750 L464 564 L278 512 L464 460 Z" fill="#e8d9b5"/>
+  <circle cx="512" cy="512" r="46" fill="#0a0a0a"/>
 </svg>

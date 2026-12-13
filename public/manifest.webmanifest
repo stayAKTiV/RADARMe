@@ -4,7 +4,7 @@
   "description": "The iNDUSTRYKit.",
   "start_url": "/",
   "scope": "/",
-  "id": "https://remradar-radarme.remradar.workers.dev/",
+  "id": "/",
   "display": "standalone",
   "display_override": [
     "standalone",
@@ -12,7 +12,12 @@
   ],
   "orientation": "portrait",
   "background_color": "#0a0a0a",
-  "theme_color": "#050505",
+  "theme_color": "#0a0a0a",
+  "categories": [
+    "music",
+    "entertainment",
+    "social"
+  ],
   "icons": [
     {
       "src": "/media/brand/app-icon-192.png",
@@ -31,12 +36,6 @@
       "sizes": "512x512",
       "type": "image/png",
       "purpose": "maskable"
-    },
-    {
-      "src": "/media/brand/stay-aktiv-icon.svg",
-      "sizes": "any",
-      "type": "image/svg+xml",
-      "purpose": "any"
     }
   ]
 }

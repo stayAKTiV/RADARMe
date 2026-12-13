@@ -9,9 +9,10 @@ Before submitting changes, run the project lint, production build, and relevant 
 Every agent working in this repository must read, in order:
 
 1. `docs/architecture/AGENT_OPERATING_DIRECTIVE.md` — how we work, verified repo facts, corrections to the product brief
-2. `docs/architecture/AGENT_ROLES.md` — who owns which files, and what not to touch
-3. `docs/architecture/RADARME_MASTER_ARCHITECTURE.md` — the four layers, the eight rooms
-4. `docs/architecture/WORKSTREAMS.md` — build order and workstream ownership
+2. `docs/architecture/GITHUB_ACCESS.md` — which credential can push, and the two commit paths
+3. `docs/architecture/AGENT_ROLES.md` — who owns which files, and what not to touch
+4. `docs/architecture/RADARME_MASTER_ARCHITECTURE.md` — the four layers, the eight rooms
+5. `docs/architecture/WORKSTREAMS.md` — build order and workstream ownership
 
 ## Non-negotiable
 

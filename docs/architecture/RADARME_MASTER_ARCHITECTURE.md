@@ -1,9 +1,13 @@
 # RADARMe — Master Architecture
 
 **Phase 0 deliverable · Architect/Orchestrator**
-**Repository:** `remRADAR/RADARMe`
+**Repository:** `stayAKTiV/RADARMe` (authenticated account: `remRADAR`)
 **Baseline audited:** 2026-12-01
 **Status:** Phase 0 complete — interfaces, registry, route map and CI are in place.
+
+> **Operating rules:** see `AGENT_OPERATING_DIRECTIVE.md` and `AGENT_ROLES.md`.
+> Those two files are binding for every agent; this document describes the
+> architecture they protect.
 
 ---
 
@@ -23,15 +27,15 @@ duplicated**. The intelligence layer is **one** assistant, not a second chatbot.
 ## 2. The four layers
 
 ```
-┌──────────────────────────────────────────────────────────────┐
+┌────────────────────────────────────────────────────────────┐
 │ L4  INTELLIGENCE   one floating assistant, every room        │
-├──────────────────────────────────────────────────────────────┤
+├────────────────────────────────────────────────────────────┤
 │ L3  APPLICATION    existing routes + services (reused)       │
-├──────────────────────────────────────────────────────────────┤
+├────────────────────────────────────────────────────────────┤
 │ L2  NAVIGATION     registry · route map · transitions        │
-├──────────────────────────────────────────────────────────────┤
+├────────────────────────────────────────────────────────────┤
 │ L1  ENVIRONMENT    geometry · lighting · textures · hotspots │
-└──────────────────────────────────────────────────────────────┘
+└────────────────────────────────────────────────────────────┘
 ```
 
 **Hard rule:** a room is _data_. Adding or changing a room must never require a
@@ -49,7 +53,7 @@ in `src/config/environment/rooms.ts` and rendered by the environment layer.
 | 03  | RADARStore — Premium Showroom   | `/market`         | public         | foundation | Discover and purchase     |
 | 04  | RADAR Hub — Submissions         | `/hub`            | public         | foundation | Participate and submit    |
 | 05  | Distribution Services           | `/distribution`   | **restricted** | foundation | Professional operations   |
-| 06  | MotherLand                      | `/motherland`     | public         | foundation | Community and membership  |
+| 06  | MotherLand                      | `/motherland`     | public         | foundation | Community and membership   |
 | 07  | The RADARRoom                   | `/media`          | public         | foundation | Culture and broadcast     |
 | 08  | Final Exit                      | `radarcharts.net` | public         | **live**   | Leave for the ecosystem   |
 
@@ -186,7 +190,7 @@ src/
   components/hallway/     existing 3D scene
   routes/                 existing application routes
 docs/
-  architecture/           this document + workstreams
+  architecture/           this document + workstreams + agent directive
   integrations/           RADARSite, RADARKit contracts
 ```
 

@@ -96,10 +96,10 @@ test("each bay carries exactly three wall images before its door", () => {
 
 test("wall images are filled from the fixed locally bundled owner set", () => {
   const heroSrcs = new Set(HALLWAY_HERO_IMAGES.map((h) => h.src));
-  assert.ok(HALLWAY_HERO_IMAGES.length >= 12);
+  assert.equal(HALLWAY_HERO_IMAGES.length, 9);
   for (const frame of scene.frames) {
     assert.ok(heroSrcs.has(frame.imageUrl), `frame ${frame.id} uses a non-hero image`);
-    assert.ok(frame.imageUrl.startsWith("/media/drive-hero/"));
+    assert.ok(frame.imageUrl.startsWith("/media/radarme-walls/"));
     assert.ok(
       !/^https?:\/\//i.test(frame.imageUrl),
       "hallway art must not come from an external feed",
@@ -107,12 +107,11 @@ test("wall images are filled from the fixed locally bundled owner set", () => {
   }
 });
 
-test("wall images are portrait, matching the hero art aspect", () => {
-  // The frames are declared portrait in the renderer; assert the constants agree.
+test("wall images carry supplied-set metadata", () => {
   assert.ok(scene.frames.length > 0);
   for (const frame of scene.frames) {
     assert.ok(frame.title.length > 0);
-    assert.ok(frame.era.includes("HERO SERIES"));
+    assert.ok(frame.era.includes("OWNER WALL SET"));
   }
 });
 

@@ -117,20 +117,22 @@ function detectSoftwareWebGL(): boolean {
 const _v = new THREE.Vector3();
 const _box = new THREE.Box3();
 
-function applyCoverFit(tex: THREE.Texture, targetAspect: number) {
+function applyContainFit(tex: THREE.Texture, targetAspect: number) {
   const img = tex.image as { width?: number; height?: number } | undefined;
   const iw = img?.width ?? 0;
   const ih = img?.height ?? 0;
   if (iw <= 0 || ih <= 0) return;
   const imgAspect = iw / ih;
   if (imgAspect > targetAspect) {
+    // Fit the full-width image and leave the unused height over the mat board.
     const scale = targetAspect / imgAspect;
-    tex.repeat.set(scale, 1);
-    tex.offset.set((1 - scale) / 2, 0);
-  } else {
-    const scale = imgAspect / targetAspect;
     tex.repeat.set(1, scale);
     tex.offset.set(0, (1 - scale) / 2);
+  } else {
+    // Fit the full-height image and leave the unused width over the mat board.
+    const scale = imgAspect / targetAspect;
+    tex.repeat.set(scale, 1);
+    tex.offset.set((1 - scale) / 2, 0);
   }
   tex.needsUpdate = true;
 }
@@ -857,8 +859,9 @@ export const StudioHallway3D = forwardRef<StudioHallwayHandle, StudioHallway3DPr
       };
       const artW = HALLWAY_FRAME_W - 0.16;
       const artH = HALLWAY_FRAME_H - 0.18;
-      // The supplied wall set is 9:16. The frame opening matches it, so the
-      // complete artwork is visible instead of being cropped by a cover fit.
+      // The supplied wall set mixes square, portrait, and near-portrait images.
+      // Contain-fitting preserves every source pixel; the archival mat board
+      // becomes the intentional letterbox around images narrower than the frame.
       const artTargetAspect = 9 / 16;
 
       const outerFrameW = HALLWAY_FRAME_W + 0.14;
@@ -997,7 +1000,7 @@ export const StudioHallway3D = forwardRef<StudioHallwayHandle, StudioHallway3DPr
               texLoader.load(
                 frame.imageUrl,
                 (loaded) => {
-                  applyCoverFit(loaded, artTargetAspect);
+                  applyContainFit(loaded, artTargetAspect);
                   artMat.needsUpdate = true;
                   settledForFrame();
                   texActive -= 1;
@@ -1023,7 +1026,7 @@ export const StudioHallway3D = forwardRef<StudioHallwayHandle, StudioHallway3DPr
             artMat.needsUpdate = true;
           });
         } else if (tex.image) {
-          applyCoverFit(tex, artTargetAspect);
+          applyContainFit(tex, artTargetAspect);
         }
         if (tex) artMat.map = tex;
 

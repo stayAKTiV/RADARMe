@@ -73,6 +73,6 @@ test("hallway uses crisp white door accents and green for MotherLand", () => {
 
 test("the adapter carries no data of its own — every frame comes from the hero set", () => {
   for (const frame of STUDIO_WALL_FRAMES) {
-    assert.ok(frame.imageUrl?.startsWith("/media/drive-hero/"), frame.id);
+    assert.ok(frame.imageUrl?.startsWith("/media/radarme-walls/"), frame.id);
   }
 });

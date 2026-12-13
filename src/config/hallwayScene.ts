@@ -29,6 +29,7 @@
 
 import { ROOMS, ROOM_ORDER } from "@/config/environment/rooms";
 import { WINGS } from "@/config/environment/wings";
+import { HALLWAY_WALL_IMAGES } from "@/config/hallwayWallArt";
 import type { EnvironmentRoom, RoomId } from "@/config/environment/types";
 
 /* ------------------------------------------------------------------ */
@@ -138,94 +139,14 @@ export interface HallwayScene {
 }
 
 /* ------------------------------------------------------------------ */
-/* Hero imagery — the owner-supplied, locally bundled wall set          */
+/* Owner-supplied imagery — imported from RADARMewalls(1).zip            */
 /* ------------------------------------------------------------------ */
 
 /**
- * The wall images are the owner-supplied set bundled in this repository under
- * `public/media/drive-hero`. They are 1080×1920 portrait art. This is a fixed
- * local gallery source: hallway rendering never reads RADARSite input or an
- * external feed for its wall images.
+ * Backwards-compatible export name for registry adapters and tests. The
+ * values now come exclusively from the supplied nine-image local collection.
  */
-export const HALLWAY_HERO_IMAGES: Array<{
-  src: string;
-  title: string;
-  artist: string;
-  era: string;
-}> = [
-  {
-    src: "/media/drive-hero/01-untitled-design-25.webp",
-    title: "Signal One",
-    artist: "remRADAR",
-    era: "HERO SERIES · 01",
-  },
-  {
-    src: "/media/drive-hero/02-untitled-design-4.webp",
-    title: "Night Frequency",
-    artist: "remRADAR",
-    era: "HERO SERIES · 02",
-  },
-  {
-    src: "/media/drive-hero/03-untitled-design-20.webp",
-    title: "Lagos After Dark",
-    artist: "remRADAR",
-    era: "HERO SERIES · 03",
-  },
-  {
-    src: "/media/drive-hero/04-untitled-design-31.webp",
-    title: "The Long Wave",
-    artist: "remRADAR",
-    era: "HERO SERIES · 04",
-  },
-  {
-    src: "/media/drive-hero/05-untitled-design-23.webp",
-    title: "Static Bloom",
-    artist: "remRADAR",
-    era: "HERO SERIES · 05",
-  },
-  {
-    src: "/media/drive-hero/06-untitled-design-10.webp",
-    title: "Copper Hour",
-    artist: "remRADAR",
-    era: "HERO SERIES · 06",
-  },
-  {
-    src: "/media/drive-hero/07-untitled-design-21.webp",
-    title: "Deep Field",
-    artist: "remRADAR",
-    era: "HERO SERIES · 07",
-  },
-  {
-    src: "/media/drive-hero/08-untitled-design-7.webp",
-    title: "Paper Radio",
-    artist: "remRADAR",
-    era: "HERO SERIES · 08",
-  },
-  {
-    src: "/media/drive-hero/09-untitled-design-29.webp",
-    title: "Velvet Room",
-    artist: "remRADAR",
-    era: "HERO SERIES · 09",
-  },
-  {
-    src: "/media/drive-hero/10-untitled-design-39.webp",
-    title: "Blue Transit",
-    artist: "remRADAR",
-    era: "HERO SERIES · 10",
-  },
-  {
-    src: "/media/drive-hero/11-untitled-design-26.webp",
-    title: "Mother Tongue",
-    artist: "remRADAR",
-    era: "HERO SERIES · 11",
-  },
-  {
-    src: "/media/drive-hero/12-untitled-design-42.webp",
-    title: "Last Transmission",
-    artist: "remRADAR",
-    era: "HERO SERIES · 12",
-  },
-];
+export const HALLWAY_HERO_IMAGES = HALLWAY_WALL_IMAGES;
 
 /* ------------------------------------------------------------------ */
 /* Derivation                                                          */
@@ -412,45 +333,8 @@ export function exitDoor(scene: HallwayScene): SceneDoor | undefined {
 /* ------------------------------------------------------------------ */
 
 /**
- * The locally bundled wall set ships 47 portraits; the walk-in gallery hangs the
- * first 12. The remaining portraits belong to the opposite wall face and
- * are revealed when the visitor looks back. The renderer hangs these on
- * the inner face; the data stays here so the zip set can grow in one place.
+ * The same owner-supplied collection is available to any look-back gallery
+ * renderer. Keeping this derived from the single source of truth prevents the
+ * hallway from silently falling back to the retired hero set.
  */
-export const BACK_GALLERY_SRCS: string[] = [
-  "/media/drive-hero/13-untitled-design-17.webp",
-  "/media/drive-hero/14-untitled-design-6.webp",
-  "/media/drive-hero/15-untitled-design-37.webp",
-  "/media/drive-hero/16-untitled-design-15.webp",
-  "/media/drive-hero/17-untitled-design-33.webp",
-  "/media/drive-hero/18-untitled-design-13.webp",
-  "/media/drive-hero/19-untitled-design-45.webp",
-  "/media/drive-hero/20-untitled-design-22.webp",
-  "/media/drive-hero/21-untitled-design-36.webp",
-  "/media/drive-hero/22-untitled-design-11.webp",
-  "/media/drive-hero/23-untitled-design-35.webp",
-  "/media/drive-hero/24-untitled-design-8.webp",
-  "/media/drive-hero/25-untitled-design-18.webp",
-  "/media/drive-hero/26-untitled-design-38.webp",
-  "/media/drive-hero/27-untitled-design-44.webp",
-  "/media/drive-hero/28-untitled-design-47.webp",
-  "/media/drive-hero/29-untitled-design-2.webp",
-  "/media/drive-hero/30-untitled-design-27.webp",
-  "/media/drive-hero/31-untitled-design-28.webp",
-  "/media/drive-hero/32-untitled-design-1.webp",
-  "/media/drive-hero/33-untitled-design-34.webp",
-  "/media/drive-hero/34-untitled-design-12.webp",
-  "/media/drive-hero/35-untitled-design-24.webp",
-  "/media/drive-hero/36-untitled-design-32.webp",
-  "/media/drive-hero/37-untitled-design-14.webp",
-  "/media/drive-hero/38-untitled-design-3.webp",
-  "/media/drive-hero/39-untitled-design-41.webp",
-  "/media/drive-hero/40-untitled-design-48.webp",
-  "/media/drive-hero/41-untitled-design-30.webp",
-  "/media/drive-hero/42-untitled-design-16.webp",
-  "/media/drive-hero/43-untitled-design-9.webp",
-  "/media/drive-hero/44-untitled-design-19.webp",
-  "/media/drive-hero/45-untitled-design-5.webp",
-  "/media/drive-hero/46-untitled-design-46.webp",
-  "/media/drive-hero/47-untitled-design-43.webp",
-];
+export const BACK_GALLERY_SRCS: string[] = HALLWAY_WALL_IMAGES.map(({ src }) => src);

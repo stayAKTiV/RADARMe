@@ -2,6 +2,11 @@ import { defineConfig, devices } from "@playwright/test";
 
 export default defineConfig({
   testDir: "./tests/e2e",
+  // The hallway suite mounts a Three.js scene and pays Vite's cold module
+  // transform on first navigation. On a single-core runner that routinely
+  // exceeds the 30s default, so the base budget is 60s; tests that call
+  // test.slow() get 180s.
+  timeout: 60_000,
   fullyParallel: true,
   workers: 1,
   forbidOnly: !!process.env.CI,

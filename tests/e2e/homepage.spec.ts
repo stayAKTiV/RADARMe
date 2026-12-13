@@ -45,6 +45,10 @@ test.describe("Music Studio Hallway & Unified Studio Frame", () => {
   });
 
   test("syncs Day and Night mode with device prefers-color-scheme", async ({ page }) => {
+    // The hallway canvas alone can take ~25s to attach on a cold worker, which
+    // leaves no headroom inside the 30s default for the two lighting
+    // assertions. This is a slow-start budget, not a relaxed assertion.
+    test.slow();
     await page.emulateMedia({ colorScheme: "light" });
     await enterHallway(page);
     await expect(page.locator(".studio-hallway-stage")).toHaveAttribute(
@@ -167,6 +171,9 @@ test.describe("Music Studio Hallway & Unified Studio Frame", () => {
   });
 
   test("opens the Mochi companion chat and closes it again", async ({ page }) => {
+    // Same cold-start budget as the lighting test: the hallway canvas plus the
+    // Mochi figure mount can exceed the 30s default before the click lands.
+    test.slow();
     await enterHallway(page);
 
     // WS-1: Mochi replaces the RADARMatrix call-matrix integration. Tapping

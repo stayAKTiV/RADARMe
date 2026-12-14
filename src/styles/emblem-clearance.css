@@ -1,0 +1,67 @@
+/*
+ * Floating-emblem clearance contract
+ * ==================================
+ *
+ * The STAY AKTIV emblem is `position: fixed` to the bottom-left of the studio
+ * frame and paints ON TOP of `.studio-room-scroll`. Any page that scrolls
+ * therefore loses its last ~110px underneath the mark unless the scroll
+ * container reserves exactly the emblem's footprint.
+ *
+ * The bug this file fixes
+ * -----------------------
+ * `.studio-room-scroll` reserved a flat `112px` of bottom padding, while the
+ * emblem occupies `204px` + an `18px` bottom offset = `222px`. At maximum
+ * scroll the final ~110px of every page stayed behind the emblem. On
+ * `/settings` that permanently buried the "Sign out" button and the footer:
+ * they were not merely covered, they could not be clicked at any viewport.
+ *
+ * Why a separate module instead of editing src/styles.css
+ * ------------------------------------------------------
+ * The footprint tokens (`--studio-logo-size`, `--studio-logo-gap`) were
+ * declared on `.studio-hallway-hud`, which is a SIBLING of the scroll
+ * container — a custom property does not reach across siblings, so the scroll
+ * padding could never read them. Hoisting them to `.studio-global-shell`
+ * (the common ancestor) makes one number drive the logo AND the page
+ * clearance.
+ *
+ * This file is linked after `styles.css` so its rules win on cascade order
+ * without duplicating the 50 KB main sheet, and it keeps the clearance
+ * contract in one reviewable place.
+ */
+
+.studio-global-shell {
+  --studio-logo-size: clamp(132px, 14.2vw, 204px);
+  --studio-logo-gap: 16px;
+}
+
+/*
+ * Point the HUD's copies at the shell's values so there is exactly ONE
+ * definition. Without this the HUD would keep its own hardcoded clamp() and
+ * the two could drift apart at a future breakpoint.
+ */
+.studio-hallway-hud {
+  --studio-logo-size: inherit;
+  --studio-logo-gap: inherit;
+}
+
+/*
+ * Reserve the emblem's real footprint at the bottom of every scrolling page.
+ * Expressed in the same tokens the logo uses, so shrinking or growing the mark
+ * can never silently bury a control again.
+ */
+.studio-room-scroll {
+  padding-bottom: calc(
+    max(18px, env(safe-area-inset-bottom)) + var(--studio-logo-size, 204px) +
+      var(--studio-logo-gap, 16px)
+  );
+}
+
+/*
+ * Very short landscape phones scale the emblem to 0.72. The reserved
+ * footprint has to shrink with it or the page gains a dead 100px gutter.
+ */
+@media (orientation: landscape) and (max-height: 430px) {
+  .studio-global-shell {
+    --studio-logo-size: clamp(95px, 10.2vw, 147px);
+  }
+}

@@ -11,6 +11,10 @@ import {
 import { useEffect, useRef, useState, type ReactNode } from "react";
 
 import appCss from "../styles.css?url";
+// Must load AFTER appCss: it overrides the scroll container's bottom padding
+// so the floating emblem can never sit on top of page content. See the file
+// header for the contract.
+import emblemClearanceCss from "../styles/emblem-clearance.css?url";
 import { ThemeProvider } from "../lib/theme";
 import { AuthProvider } from "../lib/auth";
 import { registerRadarMeServiceWorker } from "../lib/register-service-worker";
@@ -129,6 +133,8 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
     ],
     links: [
       { rel: "stylesheet", href: appCss },
+      // After appCss on purpose — see the import comment above.
+      { rel: "stylesheet", href: emblemClearanceCss },
       { rel: "preconnect", href: "https://fonts.googleapis.com" },
       { rel: "preconnect", href: "https://fonts.gstatic.com", crossOrigin: "anonymous" },
       {

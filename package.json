@@ -15,9 +15,14 @@
     "test:contract": "node scripts/run-contract-tests.mjs",
     "typecheck": "tsc --noEmit",
     "verify": "npm run typecheck && npm run lint && npm run test:contract && npm run build",
-    "prebuild": "node scripts/derive-icons.mjs"
+    "prebuild": "node scripts/derive-icons.mjs",
+    "build:android": "npm run build && node scripts/create-capacitor-shell.mjs && npx cap sync android",
+    "android:sync": "npm run build:android",
+    "android:assemble": "npm run build:android && cd android && ./gradlew assembleDebug bundleRelease"
   },
   "dependencies": {
+    "@capacitor/android": "^8.0.0",
+    "@capacitor/core": "^8.0.0",
     "@hookform/resolvers": "^5.2.2",
     "@radix-ui/react-accordion": "^1.2.12",
     "@radix-ui/react-alert-dialog": "^1.1.15",
@@ -75,6 +80,7 @@
     "zod": "^4.6.7"
   },
   "devDependencies": {
+    "@capacitor/cli": "^8.0.0",
     "@eslint/js": "^9.32.0",
     "@playwright/test": "^1.63.0",
     "@types/node": "^22.16.5",

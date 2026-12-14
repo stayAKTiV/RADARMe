@@ -17,6 +17,7 @@ import { registerRadarMeServiceWorker } from "../lib/register-service-worker";
 import { AppShell } from "../components/layout/AppShell";
 import { RadarSitePreloader } from "../components/loading/RadarSitePreloader";
 import { ErrorBoundary } from "../components/ErrorBoundary";
+import { useTvDpadNavigation } from "../hooks/use-tv-dpad-navigation";
 
 function NotFoundComponent() {
   return (
@@ -179,6 +180,8 @@ function RootComponent() {
   const routerStatus = useRouterState({ select: (s) => s.status });
   const initialPathname = useRef(pathname).current;
   const [initialLoading, setInitialLoading] = useState(true);
+
+  useTvDpadNavigation();
 
   useEffect(() => {
     registerRadarMeServiceWorker();

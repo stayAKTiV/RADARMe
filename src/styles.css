@@ -1946,3 +1946,16 @@ body {
     transition: none !important;
   }
 }
+
+/* Android TV / keyboard spatial navigation */
+:where(a, button, input, select, textarea, [role="button"], [tabindex]):focus-visible {
+  outline: 3px solid var(--studio-accent, #f4c95d);
+  outline-offset: 4px;
+  box-shadow: 0 0 0 6px color-mix(in srgb, var(--studio-accent, #f4c95d) 22%, transparent);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  :where(a, button, input, select, textarea, [role="button"], [tabindex]):focus-visible {
+    transition: outline-offset 140ms ease, box-shadow 140ms ease;
+  }
+}

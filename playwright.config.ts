@@ -18,7 +18,12 @@ export default defineConfig({
     screenshot: "only-on-failure",
     video: process.env.CI ? "retain-on-failure" : "off",
     launchOptions: {
-      executablePath: process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH || "/usr/bin/chromium",
+      // Only pin a browser when the environment names one. Hardcoding a path
+      // (/usr/bin/chromium) made the whole suite fail instantly on any machine
+      // that keeps Playwright's browsers in its own cache instead.
+      ...(process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH
+        ? { executablePath: process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH }
+        : {}),
       args: ["--no-sandbox", "--disable-dev-shm-usage"],
     },
   },

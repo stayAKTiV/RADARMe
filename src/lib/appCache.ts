@@ -7,21 +7,14 @@
  * against quota overflow or corrupt JSON.
  */
 
-const ROOM_MEDIA_MAP: Record<string, string[]> = {
-  "/radarmusic": [
-    "/media/radarmusic/radar-moon-landing.png",
-    "/media/radarmusic/radar-moon-ticker.png",
-  ],
-  "/media": [
-    "/media/framer-home/ticker-logo-01.png",
-    "/media/framer-home/ticker-logo-02.png",
-    "/media/framer-home/ticker-logo-03.png",
-  ],
-  "/market": ["/media/brand/stay-aktiv-mark.webp"],
-  "/hub": ["/media/brand/stay-aktiv-mark.webp"],
-  "/motherland": ["/media/brand/stay-aktiv-mark.webp"],
-  "/distribution": ["/media/brand/stay-aktiv-mark.webp"],
-};
+import { precacheMap } from "@/features/registry";
+
+/**
+ * Route → media to warm. Derived from the feature registry, so adding a
+ * feature with `precache` URLs warms them automatically — this file does not
+ * need editing. See docs/ADDING_A_BUILD.md.
+ */
+const ROOM_MEDIA_MAP: Record<string, string[]> = precacheMap();
 
 export class BoundedCache<K, V> {
   private readonly maxEntries: number;

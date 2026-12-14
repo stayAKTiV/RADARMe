@@ -15,6 +15,7 @@ import {
   VolumeX,
   X,
 } from "lucide-react";
+import { navFeatures, type FeatureIcon } from "@/features/registry";
 import { MochiCompanion } from "@/components/mochi/MochiCompanion";
 import { RadarSitePreloader } from "@/components/loading/RadarSitePreloader";
 import { StudioFloorplanMap } from "@/components/hallway/StudioFloorplanMap";
@@ -29,6 +30,18 @@ import { useTheme, type ThemeMode } from "@/lib/theme";
 const WingPassage3D = lazy(() =>
   import("@/components/hallway/WingPassage3D").then((m) => ({ default: m.WingPassage3D })),
 );
+
+/**
+ * Icon keys from the feature registry → lucide components. A feature names an
+ * icon; this map is the only place the two vocabularies meet.
+ */
+const FEATURE_ICONS: Record<FeatureIcon, typeof Search> = {
+  search: Search,
+  profile: UserRound,
+  settings: Settings,
+  compass: Compass,
+  grid: LayoutGrid,
+};
 
 /**
  * Unified Global Studio Frame wrapping every route in the project.
@@ -266,35 +279,24 @@ function StudioAppFrame({ children }: { children: ReactNode }) {
                   <span className="studio-hallway-icon-label">Floorplan</span>
                 </button>
 
-                <Link
-                  to="/search"
-                  onClick={() => setMenuOpen(false)}
-                  aria-label="Search studio"
-                  className="studio-hallway-icon-btn"
-                >
-                  <Search size={15} aria-hidden />
-                  <span className="studio-hallway-icon-label">Search</span>
-                </Link>
-
-                <Link
-                  to="/profile"
-                  onClick={() => setMenuOpen(false)}
-                  aria-label="Artist profile"
-                  className="studio-hallway-icon-btn"
-                >
-                  <UserRound size={15} aria-hidden />
-                  <span className="studio-hallway-icon-label">Profile</span>
-                </Link>
-
-                <Link
-                  to="/settings"
-                  onClick={() => setMenuOpen(false)}
-                  aria-label="Studio settings"
-                  className="studio-hallway-icon-btn"
-                >
-                  <Settings size={15} aria-hidden />
-                  <span className="studio-hallway-icon-label">Settings</span>
-                </Link>
+                {/* Feature nav — derived from src/features/registry.ts.
+                    Adding a feature with `nav: true` adds it here; this file
+                    does not need editing. See docs/ADDING_A_BUILD.md. */}
+                {navFeatures().map((feature) => {
+                  const Icon = FEATURE_ICONS[feature.icon ?? "grid"];
+                  return (
+                    <Link
+                      key={feature.id}
+                      to={feature.route}
+                      onClick={() => setMenuOpen(false)}
+                      aria-label={feature.ariaLabel ?? feature.label}
+                      className="studio-hallway-icon-btn"
+                    >
+                      <Icon size={15} aria-hidden />
+                      <span className="studio-hallway-icon-label">{feature.label}</span>
+                    </Link>
+                  );
+                })}
               </nav>
             )}
           </div>

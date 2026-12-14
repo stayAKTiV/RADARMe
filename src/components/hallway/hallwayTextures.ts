@@ -10,7 +10,7 @@
  */
 
 import * as THREE from "three";
-import type { SceneDoor, SceneFrame } from "@/config/hallwayScene";
+import type { SceneBoard, SceneDoor, SceneFrame } from "@/config/hallwayScene";
 import { skyGradient, type TimeOfDay } from "@/lib/timeOfDay";
 
 /* ------------------------------------------------------------------ */
@@ -428,6 +428,61 @@ export function createArchitecturalDoorSignTexture(
   ctx.font = '500 16px "DM Mono", monospace';
   ctx.textAlign = "right";
   ctx.fillText(door.isExit ? "OPEN EXIT  →" : "ENTER  →", w - x, subtitleY);
+
+  const tex = new THREE.CanvasTexture(canvas);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  tex.anisotropy = maxAnisotropy;
+  return tex;
+}
+
+export function createInformationBoardTexture(
+  board: SceneBoard,
+  isDark: boolean,
+  maxAnisotropy: number,
+): THREE.CanvasTexture {
+  const w = 960;
+  const h = 360;
+  const canvas = document.createElement("canvas");
+  canvas.width = w;
+  canvas.height = h;
+  const ctx = canvas.getContext("2d")!;
+  const ink = isDark ? "#f8fafc" : "#17181d";
+  const muted = isDark ? "rgba(226,232,240,0.72)" : "rgba(24,24,27,0.68)";
+  const brass = isDark ? "#d5b06b" : "#9f7841";
+
+  const body = ctx.createLinearGradient(0, 0, 0, h);
+  body.addColorStop(0, isDark ? "#30323a" : "#eee8df");
+  body.addColorStop(0.5, isDark ? "#181a21" : "#d8cec0");
+  body.addColorStop(1, isDark ? "#0e1016" : "#b6a998");
+  ctx.fillStyle = body;
+  ctx.beginPath();
+  ctx.roundRect(8, 8, w - 16, h - 16, 18);
+  ctx.fill();
+  ctx.strokeStyle = brass;
+  ctx.lineWidth = 3;
+  ctx.stroke();
+  ctx.strokeStyle = isDark ? "rgba(255,255,255,0.14)" : "rgba(35,31,26,0.16)";
+  ctx.lineWidth = 1;
+  ctx.strokeRect(24, 24, w - 48, h - 48);
+
+  ctx.fillStyle = brass;
+  ctx.font = '500 18px "DM Mono", monospace';
+  ctx.fillText("RADARME · DESTINATION BRIEF", 40, 58);
+  ctx.fillStyle = ink;
+  ctx.font = '600 48px "Oswald", "Archivo", sans-serif';
+  ctx.fillText(board.title.toUpperCase(), 40, 112, w - 80);
+
+  const columnW = 390;
+  const drawColumn = (x: number, label: string, text: string) => {
+    ctx.fillStyle = brass;
+    ctx.font = '500 17px "DM Mono", monospace';
+    ctx.fillText(label, x, 164);
+    ctx.fillStyle = muted;
+    ctx.font = '400 24px "Newsreader", Georgia, serif';
+    ctx.fillText(text, x, 208, columnW);
+  };
+  drawColumn(40, board.leftLabel, board.leftText);
+  drawColumn(510, board.rightLabel, board.rightText);
 
   const tex = new THREE.CanvasTexture(canvas);
   tex.colorSpace = THREE.SRGBColorSpace;

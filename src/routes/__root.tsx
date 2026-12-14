@@ -114,11 +114,11 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
       {
         property: "og:image",
         content:
-          "https://remradar-radarme.remradar.workers.dev/media/radar-assets/magazine-interview.jpg",
+          "https://remradar-radarme.remradar.workers.dev/media/radar-assets/radarme-featured.jpg",
       },
-      { property: "og:image:alt", content: "RADARMe artist interview in a recording studio" },
-      { property: "og:image:width", content: "1600" },
-      { property: "og:image:height", content: "900" },
+      { property: "og:image:alt", content: "Stay AKTiV retro television and listening room" },
+      { property: "og:image:width", content: "1024" },
+      { property: "og:image:height", content: "576" },
       { name: "twitter:card", content: "summary_large_image" },
       { name: "twitter:title", content: "RADARMe" },
       {
@@ -128,7 +128,7 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
       {
         name: "twitter:image",
         content:
-          "https://remradar-radarme.remradar.workers.dev/media/radar-assets/magazine-interview.jpg",
+          "https://remradar-radarme.remradar.workers.dev/media/radar-assets/radarme-featured.jpg",
       },
     ],
     links: [

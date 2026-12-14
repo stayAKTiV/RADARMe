@@ -144,7 +144,10 @@ test.describe("Music Studio Hallway & Unified Studio Frame", () => {
       .locator("article", { hasText: "Store & Hub" })
       .getByRole("button", { name: /Open Hallway/i })
       .click();
-    await expect(wingDialog).toBeVisible();
+    // WingPassage3D is a lazy chunk that pulls in three.js on first open, so
+    // the passage mounts well after the click. 5s (the expect default) is not
+    // enough on a cold worker; this is a mount budget, not a relaxed assertion.
+    await expect(wingDialog).toBeVisible({ timeout: 30_000 });
     await expect(wingDialog.getByRole("button", { name: "RADARStore" })).toBeAttached();
     await expect(wingDialog.getByRole("button", { name: "RADAR Hub" })).toBeAttached();
 
@@ -161,7 +164,7 @@ test.describe("Music Studio Hallway & Unified Studio Frame", () => {
       .locator("article", { hasText: "RADARKit & The RADARRoom" })
       .getByRole("button", { name: /Open Hallway/i })
       .click();
-    await expect(wingDialog).toBeVisible();
+    await expect(wingDialog).toBeVisible({ timeout: 30_000 });
     await expect(wingDialog).toContainText("RADARKit");
     await expect(wingDialog).toContainText("The RADARRoom");
     // RADARKit is an internal restricted route in the current registry; the

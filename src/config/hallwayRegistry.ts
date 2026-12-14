@@ -43,7 +43,11 @@ export interface StudioDoorway {
   description: string;
   route?: string;
   subRooms: Array<{ label: string; to: string; externalUrl?: string }>;
-  branchDoors?: [BranchDoorDestination, BranchDoorDestination];
+  /**
+   * Doors behind a wing. Variable length (2 or 3) — a wing is not a fixed pair.
+   * The Store/Hub wing carries three: RADARStore, RADAR Hub, Distribution.
+   */
+  branchDoors?: BranchDoorDestination[];
   side: HallwayWallSide;
   angle: number;
   accentHex: string;
@@ -70,8 +74,10 @@ const scene = buildHallwayScene();
 function toDoorway(door: SceneDoor): StudioDoorway {
   const wing = door.wingId ? WINGS.find((w) => w.id === door.wingId) : undefined;
 
-  const branchDoors = wing
-    ? (wing.doors.slice(0, 2).map((d) => ({
+  // Project every door the wing declares. A wing may carry two or three; the
+  // renderer lays them out from the count, so nothing is silently dropped.
+  const branchDoors: BranchDoorDestination[] | undefined = wing
+    ? wing.doors.map((d) => ({
         id: d.id,
         tag: d.tag,
         label: d.label,
@@ -81,7 +87,7 @@ function toDoorway(door: SceneDoor): StudioDoorway {
         to: d.to,
         externalUrl: d.externalUrl,
         subLinks: d.subLinks,
-      })) as [BranchDoorDestination, BranchDoorDestination])
+      }))
     : undefined;
 
   return {

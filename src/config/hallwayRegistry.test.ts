@@ -29,23 +29,46 @@ test("every projected door keeps its registry identity", () => {
   }
 });
 
-test("twin-door wing hallways point to their exact 2 doors", () => {
+test("wing hallways project every door the wing declares (2 or 3)", () => {
   const wings = STUDIO_DOORWAYS.filter((d) => d.entryKind === "wing");
   assert.ok(wings.length > 0, "no wing doors projected");
   for (const wing of wings) {
     assert.ok(wing.branchDoors, `${wing.title} is a wing but has no branch doors`);
-    assert.equal(wing.branchDoors.length, 2);
-    assert.equal(wing.subRooms.length, 2);
+    assert.ok(
+      wing.branchDoors.length === 2 || wing.branchDoors.length === 3,
+      `${wing.title} has ${wing.branchDoors.length} doors — a wing carries 2 or 3`,
+    );
+    assert.equal(wing.subRooms.length, wing.branchDoors.length);
   }
 });
 
-test("the RADARKit wing points at the workspace and the media room", () => {
-  const radarKitWing = STUDIO_DOORWAYS.find((d) => d.title === "RADARKit & The RADARRoom");
-  assert.ok(radarKitWing && radarKitWing.entryKind === "wing" && radarKitWing.branchDoors);
-  assert.equal(radarKitWing.branchDoors[0].label, "RADARKit");
-  assert.equal(radarKitWing.branchDoors[0].to, "/distribution");
-  assert.equal(radarKitWing.branchDoors[1].label, "The RADARRoom");
-  assert.equal(radarKitWing.branchDoors[1].to, "/media");
+test("the Store & Hub wing carries three doors: Store, Hub, Distribution", () => {
+  const wing = STUDIO_DOORWAYS.find((d) => d.title === "Store & Hub");
+  assert.ok(wing && wing.entryKind === "wing" && wing.branchDoors);
+  assert.equal(wing.branchDoors.length, 3);
+  assert.deepEqual(
+    wing.branchDoors.map((d) => d.label),
+    ["RADARStore", "RADAR Hub", "Distribution Services"],
+  );
+  assert.equal(wing.branchDoors[2].to, "/distribution");
+});
+
+test("RADARKit is an application, never a door", () => {
+  for (const door of STUDIO_DOORWAYS) {
+    if (door.entryKind !== "wing" || !door.branchDoors) continue;
+    for (const branch of door.branchDoors) {
+      assert.notEqual(branch.label, "RADARKit", `${door.title} must not name a door RADARKit`);
+    }
+  }
+});
+
+test("the Distribution & RADARRoom wing points at Distribution and the media room", () => {
+  const wing = STUDIO_DOORWAYS.find((d) => d.title === "Distribution & The RADARRoom");
+  assert.ok(wing && wing.entryKind === "wing" && wing.branchDoors);
+  assert.equal(wing.branchDoors[0].label, "Distribution Services");
+  assert.equal(wing.branchDoors[0].to, "/distribution");
+  assert.equal(wing.branchDoors[1].label, "The RADARRoom");
+  assert.equal(wing.branchDoors[1].to, "/media");
 });
 
 test("a wing appears exactly once in the hallway", () => {

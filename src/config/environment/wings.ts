@@ -6,8 +6,13 @@
  * that related destinations share one architectural moment instead of being
  * scattered as unrelated cards.
  *
- * Wing 01 — Store & Hub        : RADARStore (Door A) + RADAR Hub (Door B)
- * Wing 02 — RADARKit           : RADARKit (external) + The RADARRoom
+ * Wing 01 — Store & Hub        : RADARStore (A) + RADAR Hub (B) + Distribution Services (C)
+ * Wing 02 — Distribution & Room: Distribution Services (A) + The RADARRoom (B)
+ *
+ * RADARKit is NOT a room and NOT a door. It is an independent professional
+ * application introduced from inside Distribution Services, opening
+ * `RADARKIT_ORIGIN` externally. Naming a door "RADARKit" while pointing it at
+ * the Distribution room conflated the app with the room; that is fixed here.
  *
  * Every door declares access and status. A door that leaves the building
  * declares `externalUrl`; a door that opens a room declares `to`.
@@ -20,9 +25,9 @@ export const WINGS: EnvironmentWing[] = [
     id: "wing-store-hub",
     number: "W1",
     title: "Store & Hub",
-    subtitle: "Commerce and participation",
+    subtitle: "Commerce, participation and distribution",
     description:
-      "Two doors under one plaque: RADARStore for services and products, RADAR Hub for submissions and opportunities.",
+      "Three doors under one plaque: RADARStore for services and products, RADAR Hub for submissions and opportunities, and Distribution Services for release operations.",
     side: "right",
     angle: Math.PI * 0.5,
     accentHex: "#E5E7EB",
@@ -63,14 +68,28 @@ export const WINGS: EnvironmentWing[] = [
           { label: "Opportunities", to: "/intelligence/opportunities" },
         ],
       },
+      {
+        id: "wing-door-distribution",
+        tag: "Door C · Distribution",
+        label: "Distribution Services",
+        subtitle: "Release operations and DSP delivery",
+        description:
+          "The restricted professional studio. Release operations, DSP delivery, and the RADARKit entrance.",
+        accentHex: "#F59E0B",
+        roomId: "distribution",
+        to: "/distribution",
+        access: "restricted",
+        status: "foundation",
+        subLinks: [{ label: "RADARKit", to: "https://radarkit.radarcharts.net" }],
+      },
     ],
   },
   {
     id: "wing-radarkit",
     number: "W2",
-    title: "RADARKit & The RADARRoom",
+    title: "Distribution & The RADARRoom",
     subtitle: "Creative operations, culture and community",
-    description: "Two doors: one opens the RADARKit workspace, one opens The RADARRoom lounge.",
+    description: "Two doors: one opens Distribution Services, one opens The RADARRoom lounge.",
     side: "left",
     angle: Math.PI * 1.5,
     accentHex: "#F59E0B",
@@ -78,15 +97,17 @@ export const WINGS: EnvironmentWing[] = [
     doors: [
       {
         id: "wing-door-radarkit",
-        tag: "Door A · RADARKit",
-        label: "RADARKit",
-        subtitle: "Creative operations workspace",
-        description: "Enters the restricted RADARKit professional studio.",
+        tag: "Door A · Distribution",
+        label: "Distribution Services",
+        subtitle: "Release operations and RADARKit",
+        description:
+          "Enters the restricted professional studio. RADARKit is introduced from inside it.",
         accentHex: "#FFFFFF",
         roomId: "distribution",
         to: "/distribution",
         access: "restricted",
         status: "foundation",
+        subLinks: [{ label: "RADARKit", to: "https://radarkit.radarcharts.net" }],
       },
       {
         id: "wing-door-radarroom",

@@ -5,6 +5,10 @@ music artists. It is **not** a streaming app: it is a career workspace that comb
 business services, editorial media, a female-creative ecosystem and an AI career
 assistant into one premium product.
 
+> **Adding a new build or feature?** Read [`docs/ADDING_A_BUILD.md`](docs/ADDING_A_BUILD.md).
+> A new build touches its own folder plus one entry in `src/features/registry.ts` —
+> never `AppShell.tsx`, `appCache.ts` or the service worker.
+
 ---
 
 ## 1. Tech Stack

@@ -31,6 +31,7 @@ import { ROOMS, ROOM_ORDER } from "@/config/environment/rooms";
 import { WINGS } from "@/config/environment/wings";
 import { HALLWAY_WALL_IMAGES } from "@/config/hallwayWallArt";
 import type { EnvironmentRoom, RoomId } from "@/config/environment/types";
+import { DOORWAY_GEOMETRY } from "@/lib/doorwayGeometry";
 
 /* ------------------------------------------------------------------ */
 /* Geometry constants                                                  */
@@ -301,7 +302,7 @@ export function buildHallwayScene(): HallwayScene {
             .map((d) => ({ label: d.label, to: "", externalUrl: d.externalUrl })),
       side: "outer",
       angle: doorAngle,
-      halfWidth: Math.atan2(0.95, HALLWAY_R_OUTER),
+      halfWidth: Math.asin(DOORWAY_GEOMETRY.openingWidth / (2 * HALLWAY_R_OUTER)),
       bayIndex,
     });
   });

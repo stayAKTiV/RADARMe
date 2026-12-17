@@ -1,10 +1,12 @@
 # Test Report
 
-**Candidate under review:** `f0b2834d935415bef211e37ac6bd72690ce60886`
+**Candidate under review:** `4c6b7543dc578fe3bc6d72c7a5d7b8b0bade5aa0`
 
 ## Latest GitHub evidence
 
-The latest candidate is the head of PR #23 and the `phase-two-finalization` remote branch. Build workflow `50139077668` passed for this exact SHA. Guardian workflows `50139081597` (pull request) and `50139063496` (push) failed at the Guardian audit because `docs/guardian-report.md` reproduced the forbidden client-variable pattern as literal prose. This is the V3 repair target; the failure was not suppressed or reclassified as a pass.
+The latest candidate is the head of PR #23 and the `phase-two-finalization` remote branch. The predecessor `f0b2834` passed build workflow `50139077668`; Guardian workflows `50139081597` (pull request) and `50139063496` (push) failed at the Guardian audit because `docs/guardian-report.md` reproduced the forbidden client-variable pattern as literal prose. The failure was not suppressed or reclassified as a pass. Fresh GitHub workflows for the current candidate are pending.
+
+The complete local suite was rerun on exact SHA `4c6b7543dc578fe3bc6d72c7a5d7b8b0bade5aa0`: Guardian V3 passed, typecheck passed, lint passed with five pre-existing warnings, migration validation passed, contract tests passed 147/147, both production builds passed, the Node smoke probe returned HTTP 200 with `STAY AKTIV`, and Playwright passed 26/26 across desktop and mobile Chromium emulation.
 
 | Command/evidence | Result |
 |---|---|

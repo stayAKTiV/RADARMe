@@ -485,8 +485,10 @@ function WingPassageGL({
     }
 
     function beginReturn() {
-      if (!entryDone || returning) return;
-      if (reducedMotion) {
+      if (returning) return;
+      // Escape must always work: closing during the entry glide abandons the
+      // animation rather than leaving the visitor locked in the passage.
+      if (reducedMotion || !entryDone) {
         closeRef.current();
         return;
       }

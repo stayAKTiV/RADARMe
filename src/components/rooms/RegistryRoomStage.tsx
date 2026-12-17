@@ -1,4 +1,4 @@
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import * as THREE from "three";
 import { useNavigate } from "@tanstack/react-router";
 import { ErrorBoundary } from "@/components/ErrorBoundary";
@@ -128,6 +128,14 @@ function RegistryRoomGL({ room }: { room: EnvironmentRoom }) {
   useEffect(() => {
     themeRef.current = theme;
   }, [theme]);
+  const [reducedMotion, setReducedMotion] = useState(false);
+  useEffect(() => {
+    const media = window.matchMedia("(prefers-reduced-motion: reduce)");
+    const sync = () => setReducedMotion(media.matches);
+    sync();
+    media.addEventListener("change", sync);
+    return () => media.removeEventListener("change", sync);
+  }, []);
 
   useEffect(() => {
     const container = mountRef.current;
@@ -589,10 +597,30 @@ function RegistryRoomGL({ room }: { room: EnvironmentRoom }) {
       e.preventDefault();
     };
 
+    // Escape always returns to the room's declared `returnTo`. A visitor is
+    // never trapped in a registry room, and the destination comes from the
+    // registry rather than a hardcoded route.
+    const returnRoute = ROOMS[room.returnTo]?.route;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key !== "Escape") return;
+      const target = e.target as HTMLElement | null;
+      if (
+        target?.isContentEditable ||
+        target instanceof HTMLInputElement ||
+        target instanceof HTMLTextAreaElement ||
+        target instanceof HTMLSelectElement
+      )
+        return;
+      if (!returnRoute || returnRoute === room.route) return;
+      e.preventDefault();
+      void navigateRef.current({ to: returnRoute });
+    };
+
     const domEl = renderer.domElement;
     domEl.addEventListener("pointerdown", onPointerDown);
     window.addEventListener("pointermove", onPointerMove);
     window.addEventListener("pointerup", onPointerUp);
+    window.addEventListener("keydown", onKeyDown);
     window.addEventListener("resize", onResize);
     domEl.addEventListener("webglcontextlost", onContextLost);
 
@@ -644,6 +672,7 @@ function RegistryRoomGL({ room }: { room: EnvironmentRoom }) {
       domEl.removeEventListener("pointerdown", onPointerDown);
       window.removeEventListener("pointermove", onPointerMove);
       window.removeEventListener("pointerup", onPointerUp);
+      window.removeEventListener("keydown", onKeyDown);
       window.removeEventListener("resize", onResize);
       domEl.removeEventListener("webglcontextlost", onContextLost);
       const seen = new Set<THREE.BufferGeometry>();
@@ -670,6 +699,7 @@ function RegistryRoomGL({ room }: { room: EnvironmentRoom }) {
       aria-label={room.title}
       className="fixed inset-0 overflow-hidden bg-[#0a0908] select-none"
       data-testid={"registry-room-stage-" + room.id}
+      data-reduced-motion={reducedMotion ? "true" : "false"}
     >
       <div
         ref={mountRef}

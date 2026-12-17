@@ -262,7 +262,6 @@ function RadarMusicUniverseCanvas() {
     let lastX = 0;
     let lastY = 0;
     let disposed = false;
-    let frameId = 0;
     let renderBusy = false;
     let renderDirty = false;
     let lastClock = performance.now();
@@ -296,35 +295,6 @@ function RadarMusicUniverseCanvas() {
       }
     };
 
-    function afterDraw(cb: () => void) {
-      if (disposed) return;
-      try {
-        const gl = renderer.getContext() as WebGL2RenderingContext;
-        if (!gl || typeof gl.fenceSync !== "function") {
-          frameId = window.setTimeout(cb, 80);
-          return;
-        }
-        const sync = gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE, 0);
-        gl.flush();
-        const poll = () => {
-          if (disposed) {
-            if (sync) gl.deleteSync(sync);
-            return;
-          }
-          const state = sync ? gl.getSyncParameter(sync, gl.SYNC_STATUS) : gl.SIGNALED;
-          if (state === gl.UNSIGNALED) {
-            frameId = window.setTimeout(poll, 8);
-          } else {
-            if (sync) gl.deleteSync(sync);
-            frameId = window.setTimeout(cb, 80);
-          }
-        };
-        frameId = window.setTimeout(poll, 8);
-      } catch {
-        frameId = window.setTimeout(cb, 80);
-      }
-    }
-
     const applyCameraAndRender = (dt: number) => {
       const k = 1 - Math.exp(-7.5 * dt);
       currentYaw += (targetYaw - currentYaw) * k;
@@ -355,28 +325,20 @@ function RadarMusicUniverseCanvas() {
 
     const requestRender = () => {
       if (disposed) return;
-      if (renderBusy) {
-        renderDirty = true;
-        return;
-      }
-      renderBusy = true;
-      frameId = requestAnimationFrame(() => {
-        if (disposed) return;
-        renderDirty = false;
-        const now = performance.now();
-        const dt = Math.min(0.08, Math.max(0.001, (now - lastClock) / 1000));
-        lastClock = now;
-
-        const unsettled = applyCameraAndRender(dt);
-        const done = () => {
-          renderBusy = false;
-          if (!disposed && (renderDirty || unsettled || !reducedMotion)) {
-            requestRender();
-          }
-        };
-        afterDraw(done);
-      });
+      renderDirty = true;
     };
+
+    const hostFrame = (now: number) => {
+      if (disposed || renderBusy) return;
+      renderBusy = true;
+      renderDirty = false;
+      const dt = Math.min(0.08, Math.max(0.001, (now - lastClock) / 1000));
+      lastClock = now;
+      applyCameraAndRender(dt);
+      renderBusy = false;
+    };
+
+    const unregisterFrameLoop = sharedWorld.registerFrameLoop(hostFrame);
 
     requestRenderRef.current = requestRender;
 
@@ -425,8 +387,6 @@ function RadarMusicUniverseCanvas() {
 
     const onContextLost = (e: Event) => {
       e.preventDefault();
-      cancelAnimationFrame(frameId);
-      clearTimeout(frameId);
     };
 
     const domEl = renderer.domElement;
@@ -439,9 +399,8 @@ function RadarMusicUniverseCanvas() {
 
     return () => {
       disposed = true;
+      unregisterFrameLoop();
       requestRenderRef.current = null;
-      cancelAnimationFrame(frameId);
-      clearTimeout(frameId);
       domEl.removeEventListener("pointerdown", onPointerDown);
       window.removeEventListener("pointermove", onPointerMove);
       window.removeEventListener("pointerup", onPointerUp);

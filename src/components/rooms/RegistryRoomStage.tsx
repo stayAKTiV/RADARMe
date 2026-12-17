@@ -485,7 +485,6 @@ function RegistryRoomGL({ room }: { room: EnvironmentRoom }) {
     let lastX = 0;
     let lastY = 0;
     let disposed = false;
-    let frameId = 0;
     let hoveredIndex = -1;
     const start = performance.now();
     const clock = new THREE.Clock();
@@ -588,7 +587,6 @@ function RegistryRoomGL({ room }: { room: EnvironmentRoom }) {
 
     const onContextLost = (e: Event) => {
       e.preventDefault();
-      cancelAnimationFrame(frameId);
     };
 
     const domEl = renderer.domElement;
@@ -598,11 +596,9 @@ function RegistryRoomGL({ room }: { room: EnvironmentRoom }) {
     window.addEventListener("resize", onResize);
     domEl.addEventListener("webglcontextlost", onContextLost);
 
-    const tick = () => {
+    const tick = (now: number) => {
       if (disposed) return;
-      frameId = requestAnimationFrame(tick);
       const dt = Math.min(0.08, Math.max(0.001, clock.getDelta()));
-      const now = performance.now();
 
       if (!entryDone) {
         entryT = Math.min(1, (now - start) / ENTRY_MS);
@@ -630,13 +626,13 @@ function RegistryRoomGL({ room }: { room: EnvironmentRoom }) {
 
       renderer.render(scene, camera);
     };
-    tick();
+    const unregisterFrameLoop = sharedWorld.registerFrameLoop(tick);
 
     return () => {
       disposed = true;
+      unregisterFrameLoop();
       // Stop the pool: queued loads never start, in-flight ones are ignored.
       texQueue.cancel();
-      cancelAnimationFrame(frameId);
       if (entryDone) {
         world.setCamera(room.id, {
           yaw,

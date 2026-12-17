@@ -35,6 +35,11 @@ assert.deepEqual(
 for (const file of adapterFiles) {
   const source = readFileSync(file, "utf8");
   assert.equal(
+    source.includes("requestAnimationFrame(") || source.includes("cancelAnimationFrame("),
+    false,
+    `${file} must use the shared host animation loop rather than schedule its own frames`,
+  );
+  assert.equal(
     source.includes("renderer.dispose()"),
     false,
     `${file} must not dispose the controller-owned renderer`,

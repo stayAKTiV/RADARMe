@@ -1732,10 +1732,6 @@ export const StudioHallway3D = forwardRef<StudioHallwayHandle, StudioHallway3DPr
 
       const onContextLost = (e: Event) => {
         e.preventDefault();
-        if (rafId) {
-          cancelAnimationFrame(rafId);
-          rafId = 0;
-        }
       };
 
       const onContextRestored = () => {
@@ -1755,8 +1751,6 @@ export const StudioHallway3D = forwardRef<StudioHallwayHandle, StudioHallway3DPr
       /* Render Pipeline (On-demand + Idle Settle + Software GL Gap)   */
       /* ------------------------------------------------------------ */
 
-      let rafId = 0;
-      const breathTimer: number | null = null;
       let birdWakeTimer: number | null = null;
       let disposed = false;
       let lastTime = performance.now();
@@ -1799,8 +1793,7 @@ export const StudioHallway3D = forwardRef<StudioHallwayHandle, StudioHallway3DPr
       };
 
       const scheduleNextFrame = () => {
-        if (disposed || rafId || breathTimer !== null) return;
-        rafId = requestAnimationFrame(step);
+        // The shared world host owns the single requestAnimationFrame loop.
       };
 
       function requestRender() {
@@ -1808,11 +1801,9 @@ export const StudioHallway3D = forwardRef<StudioHallwayHandle, StudioHallway3DPr
         scheduleNextFrame();
       }
 
-      const step = () => {
-        rafId = 0;
+      const step = (now: number) => {
         if (disposed || flagsRef.current.isOverlayOpen) return;
 
-        const now = performance.now();
         const dt = Math.min(0.05, Math.max(0.001, (now - lastTime) / 1000));
         lastTime = now;
 
@@ -1978,6 +1969,8 @@ export const StudioHallway3D = forwardRef<StudioHallwayHandle, StudioHallway3DPr
         }
       };
 
+      const unregisterFrameLoop = sharedWorld.registerFrameLoop(step);
+
       wakeRef.current = requestRender;
 
       // Occasional wake timer to trigger the quiet bird flock flyby every ~7s check
@@ -2033,11 +2026,10 @@ export const StudioHallway3D = forwardRef<StudioHallwayHandle, StudioHallway3DPr
 
       return () => {
         disposed = true;
+        unregisterFrameLoop();
         wakeRef.current = null;
         window.clearTimeout(readyFallback);
         texQueue.length = 0;
-        if (rafId) cancelAnimationFrame(rafId);
-        if (breathTimer !== null) window.clearTimeout(breathTimer);
         if (birdWakeTimer !== null) window.clearInterval(birdWakeTimer);
         window.clearInterval(todTimer);
         renderer.domElement.removeEventListener("pointerdown", onPointerDown);

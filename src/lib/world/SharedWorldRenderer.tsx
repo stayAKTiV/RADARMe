@@ -15,6 +15,7 @@ export interface SharedWorldRenderer {
   renderer: THREE.WebGLRenderer | null;
   attachCanvas(container: HTMLElement): void;
   detachCanvas(container?: HTMLElement): void;
+  registerFrameLoop(callback: (now: number) => void): () => void;
 }
 
 const SharedWorldRendererContext = createContext<SharedWorldRenderer | null>(null);
@@ -27,6 +28,8 @@ export function SharedWorldRendererProvider({ children }: { children: ReactNode 
   const controller = useWorldController();
   const holderRef = useRef<HTMLDivElement | null>(null);
   const rendererRef = useRef<THREE.WebGLRenderer | null>(null);
+  const frameCallbackRef = useRef<((now: number) => void) | null>(null);
+  const frameIdRef = useRef<number | null>(null);
   const [renderer, setRenderer] = useState<THREE.WebGLRenderer | null>(null);
 
   useLayoutEffect(() => {
@@ -43,6 +46,12 @@ export function SharedWorldRendererProvider({ children }: { children: ReactNode 
     rendererRef.current = instance;
     setRenderer(instance);
 
+    const tick = (now: number) => {
+      frameIdRef.current = window.requestAnimationFrame(tick);
+      frameCallbackRef.current?.(now);
+    };
+    frameIdRef.current = window.requestAnimationFrame(tick);
+
     const host: WorldRendererHost = {
       id: "radarme-shared-webgl-renderer",
       mount: (environment) => {
@@ -52,6 +61,11 @@ export function SharedWorldRendererProvider({ children }: { children: ReactNode 
       applyCamera: () => {},
       resize: () => {},
       dispose: () => {
+        if (frameIdRef.current !== null) {
+          window.cancelAnimationFrame(frameIdRef.current);
+          frameIdRef.current = null;
+        }
+        frameCallbackRef.current = null;
         rendererRef.current?.dispose();
         rendererRef.current = null;
       },
@@ -61,6 +75,11 @@ export function SharedWorldRendererProvider({ children }: { children: ReactNode 
 
     return () => {
       controller.detachHost();
+      if (frameIdRef.current !== null) {
+        window.cancelAnimationFrame(frameIdRef.current);
+        frameIdRef.current = null;
+      }
+      frameCallbackRef.current = null;
       instance.dispose();
       rendererRef.current = null;
     };
@@ -79,6 +98,15 @@ export function SharedWorldRendererProvider({ children }: { children: ReactNode 
         const holder = holderRef.current;
         if (!canvas || !holder) return;
         if (!container || canvas.parentElement === container) holder.appendChild(canvas);
+      },
+      registerFrameLoop(callback) {
+        if (frameCallbackRef.current) {
+          throw new Error("Only one active spatial stage may register a frame loop");
+        }
+        frameCallbackRef.current = callback;
+        return () => {
+          if (frameCallbackRef.current === callback) frameCallbackRef.current = null;
+        };
       },
     }),
     [renderer],

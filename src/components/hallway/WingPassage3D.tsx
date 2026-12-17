@@ -459,7 +459,6 @@ function WingPassageGL({
     let lastX = 0;
     let lastY = 0;
     let disposed = false;
-    let frameId = 0;
     let hoveredDoor = -1;
     const start = performance.now();
     const clock = new THREE.Clock();
@@ -579,7 +578,6 @@ function WingPassageGL({
 
     const onContextLost = (e: Event) => {
       e.preventDefault();
-      cancelAnimationFrame(frameId);
     };
 
     const domEl = renderer.domElement;
@@ -590,11 +588,9 @@ function WingPassageGL({
     window.addEventListener("resize", onResize);
     domEl.addEventListener("webglcontextlost", onContextLost);
 
-    const tick = () => {
+    const tick = (now: number) => {
       if (disposed) return;
-      frameId = requestAnimationFrame(tick);
       const dt = Math.min(0.08, Math.max(0.001, clock.getDelta()));
-      const now = performance.now();
 
       if (returning) {
         const returnT = Math.min(1, (now - returnStart) / 900);
@@ -622,11 +618,11 @@ function WingPassageGL({
 
       renderer.render(scene, camera);
     };
-    tick();
+    const unregisterFrameLoop = sharedWorld.registerFrameLoop(tick);
 
     return () => {
       disposed = true;
-      cancelAnimationFrame(frameId);
+      unregisterFrameLoop();
       domEl.removeEventListener("pointerdown", onPointerDown);
       window.removeEventListener("pointermove", onPointerMove);
       window.removeEventListener("pointerup", onPointerUp);

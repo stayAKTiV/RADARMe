@@ -127,7 +127,7 @@ test.describe("Music Studio Hallway & Unified Studio Frame", () => {
     }
   });
 
-  test("opens the 2-door hallways for Store & Hub and The RADAR", async ({ page }) => {
+  test("opens the Store/Hub and Distribution wing hallways", async ({ page }) => {
     test.slow();
     await enterHallway(page);
 
@@ -138,7 +138,7 @@ test.describe("Music Studio Hallway & Unified Studio Frame", () => {
       .getByTestId("wing-passage-gl")
       .or(page.getByTestId("wing-passage-fallback"));
 
-    // Open Store & Hub -> 2 doors (RADARStore, RADAR Hub)
+    // Open Store & Hub -> 3 doors (RADARStore, RADAR Hub, Distribution Services)
     await page.getByTestId("hallway-map-tab").click();
     await page
       .locator("article", { hasText: "Store & Hub" })
@@ -150,26 +150,26 @@ test.describe("Music Studio Hallway & Unified Studio Frame", () => {
     await expect(wingDialog).toBeVisible({ timeout: 30_000 });
     await expect(wingDialog.getByRole("button", { name: "RADARStore" })).toBeAttached();
     await expect(wingDialog.getByRole("button", { name: "RADAR Hub" })).toBeAttached();
+    await expect(wingDialog.getByRole("button", { name: "Distribution Services" })).toBeAttached();
 
     // Escape returns to the main hallway.
     await page.keyboard.press("Escape");
     await expect(wingDialog).toBeHidden();
 
     // Return to the main hallway (Escape — the sr-only return button sits
-    // under the HUD overlay), then open the second 2-door wing
-    // (RADARKit -> /distribution, The RADARRoom -> /media)
+    // under the HUD overlay), then open the second wing
+    // (Distribution Services -> /distribution, The RADARRoom -> /media)
     await page.keyboard.press("Escape");
     await page.getByTestId("hallway-map-tab").click();
     await page
-      .locator("article", { hasText: "RADARKit & The RADARRoom" })
+      .locator("article", { hasText: "Distribution & The RADARRoom" })
       .getByRole("button", { name: /Open Hallway/i })
       .click();
     await expect(wingDialog).toBeVisible({ timeout: 30_000 });
-    await expect(wingDialog).toContainText("RADARKit");
+    await expect(wingDialog).toContainText("Distribution Services");
     await expect(wingDialog).toContainText("The RADARRoom");
-    // RADARKit is an internal restricted route in the current registry; the
-    // wing exposes it as a button alongside the public RADARRoom route.
-    await expect(wingDialog.getByRole("button", { name: "RADARKit" })).toBeAttached();
+    // RADARKit is an in-room pending external destination, not a hallway door.
+    await expect(wingDialog.getByRole("button", { name: "Distribution Services" })).toBeAttached();
     await expect(wingDialog.getByRole("button", { name: "The RADARRoom" })).toBeAttached();
   });
 

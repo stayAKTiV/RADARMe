@@ -525,7 +525,6 @@ function RadarRoomGLCanvas() {
     let lastX = 0;
     let lastY = 0;
     let disposed = false;
-    let frameId = 0;
     let hovered: RoomPropId | null = null;
     let staticTick = 0;
     const start = performance.now();
@@ -635,7 +634,6 @@ function RadarRoomGLCanvas() {
 
     const onContextLost = (e: Event) => {
       e.preventDefault();
-      cancelAnimationFrame(frameId);
     };
 
     const domEl = renderer.domElement;
@@ -645,11 +643,9 @@ function RadarRoomGLCanvas() {
     window.addEventListener("resize", onResize);
     domEl.addEventListener("webglcontextlost", onContextLost);
 
-    const tick = () => {
+    const tick = (now: number) => {
       if (disposed) return;
-      frameId = requestAnimationFrame(tick);
       const dt = Math.min(0.08, Math.max(0.001, clock.getDelta()));
-      const now = performance.now();
 
       if (!entryDone) {
         entryT = Math.min(1, (now - start) / ENTRY_MS);
@@ -676,11 +672,11 @@ function RadarRoomGLCanvas() {
 
       renderer.render(scene, camera);
     };
-    tick();
+    const unregisterFrameLoop = sharedWorld.registerFrameLoop(tick);
 
     return () => {
       disposed = true;
-      cancelAnimationFrame(frameId);
+      unregisterFrameLoop();
       if (entryDone) {
         world.setCamera("radarroom", {
           yaw,

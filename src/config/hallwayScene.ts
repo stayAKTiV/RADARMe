@@ -374,7 +374,7 @@ function boardContentFor(
   }
   if (wing?.id === "wing-radarkit") {
     return {
-      title: "RADARKit",
+      title: "Distribution",
       leftLabel: "OPERATIONS",
       leftText: "Artist workspace · Distribution",
       rightLabel: "RADARRoom",

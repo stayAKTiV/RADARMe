@@ -177,6 +177,24 @@ test("every wing has two or three doors with unique ids", () => {
   }
 });
 
+test("Store/Hub has three doors and RADARKit is not a hallway door", () => {
+  const storeHub = WINGS.find((wing) => wing.id === "wing-store-hub");
+  const distributionWing = WINGS.find((wing) => wing.id === "wing-radarkit");
+  assert.ok(storeHub);
+  assert.deepEqual(
+    storeHub!.doors.map((door) => [door.label, door.to, door.access]),
+    [
+      ["RADARStore", "/market", "public"],
+      ["RADAR Hub", "/hub", "public"],
+      ["Distribution Services", "/distribution", "restricted"],
+    ],
+  );
+  assert.ok(distributionWing);
+  assert.equal(distributionWing!.doors[0].label, "Distribution Services");
+  assert.equal(distributionWing!.doors[0].to, "/distribution");
+  assert.ok(!WINGS.flatMap((wing) => wing.doors).some((door) => door.label === "RADARKit"));
+});
+
 /* ------------------------------------------------------------------ */
 /* Route map                                                           */
 /* ------------------------------------------------------------------ */

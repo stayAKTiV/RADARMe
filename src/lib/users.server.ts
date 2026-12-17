@@ -38,6 +38,7 @@ import { createD1Store, type D1DatabaseLike } from "./users.store";
 
 let cachedStore: UserStore | undefined;
 let nodeStorePromise: Promise<UserStore> | undefined;
+let supabaseStorePromise: Promise<UserStore> | undefined;
 
 /** The per-request Workers environment Nitro's cloudflare handler exposes. */
 function cloudflareEnv(): Record<string, unknown> | undefined {
@@ -62,6 +63,21 @@ async function getD1Binding(): Promise<D1DatabaseLike | null> {
   return null;
 }
 
+function serverEnv(): Record<string, unknown> {
+  const fromGlobal = cloudflareEnv() ?? {};
+  if (typeof process === "undefined") return fromGlobal;
+  return { ...process.env, ...fromGlobal };
+}
+
+/** Server-only Supabase configuration. The service-role key is never read by client code. */
+function getSupabaseConfig(): { url: string; serviceRoleKey: string } | null {
+  const env = serverEnv();
+  const url = typeof env.SUPABASE_URL === "string" ? env.SUPABASE_URL.trim() : "";
+  const serviceRoleKey =
+    typeof env.SUPABASE_SERVICE_ROLE_KEY === "string" ? env.SUPABASE_SERVICE_ROLE_KEY.trim() : "";
+  return url && serviceRoleKey ? { url, serviceRoleKey } : null;
+}
+
 /** Dev/CLI-only: the Node store, loaded lazily. Never bundled for Workers. */
 async function loadNodeStore(): Promise<UserStore> {
   if (!nodeStorePromise) {
@@ -70,12 +86,33 @@ async function loadNodeStore(): Promise<UserStore> {
   return nodeStorePromise;
 }
 
+async function loadSupabaseStore(config: {
+  url: string;
+  serviceRoleKey: string;
+}): Promise<UserStore> {
+  if (!supabaseStorePromise) {
+    supabaseStorePromise = import("./users.store.supabase").then(({ createSupabaseStore }) =>
+      createSupabaseStore(config),
+    );
+    supabaseStorePromise.catch(() => {
+      supabaseStorePromise = undefined;
+    });
+  }
+  return supabaseStorePromise;
+}
+
 async function store(): Promise<UserStore> {
   if (cachedStore) return cachedStore;
 
   const d1 = await getD1Binding();
   if (d1) {
     cachedStore = createD1Store(async () => d1);
+    return cachedStore;
+  }
+
+  const supabase = getSupabaseConfig();
+  if (supabase) {
+    cachedStore = await loadSupabaseStore(supabase);
     return cachedStore;
   }
 

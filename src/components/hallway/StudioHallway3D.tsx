@@ -34,6 +34,7 @@ import {
 } from "@/lib/hallwayMath";
 import { computeTimeOfDay, type TimeOfDay } from "@/lib/timeOfDay";
 import type { Theme } from "@/lib/theme";
+import { configureSharedRenderer, useSharedWorldRenderer } from "@/lib/world/SharedWorldRenderer";
 import {
   createBirdTexture,
   createDoorSignTexture,
@@ -87,31 +88,6 @@ interface StudioHallway3DProps {
   onLookBackChange?: (lookingBack: boolean) => void;
   onTimeOfDay?: (tod: TimeOfDay) => void;
   onReady: () => void;
-}
-
-let softwareGlProbe: boolean | null = null;
-
-function detectSoftwareWebGL(): boolean {
-  if (typeof document === "undefined") return false;
-  if (softwareGlProbe !== null) return softwareGlProbe;
-  try {
-    const canvas = document.createElement("canvas");
-    const gl = canvas.getContext("webgl2") || canvas.getContext("webgl");
-    if (!gl) {
-      softwareGlProbe = true;
-      return true;
-    }
-    const ext = gl.getExtension("WEBGL_debug_renderer_info");
-    const param = ext ? ext.UNMASKED_RENDERER_WEBGL : gl.RENDERER;
-    const gpu = String(gl.getParameter(param) ?? "");
-    // Safari/iOS enforces a much tighter WebGL-context budget than desktop
-    // Chromium. Release the probe context before creating the real renderer.
-    gl.getExtension("WEBGL_lose_context")?.loseContext();
-    softwareGlProbe = /SwiftShader|llvmpipe|softpipe|Software|Basic Render/i.test(gpu);
-    return softwareGlProbe;
-  } catch {
-    return false;
-  }
 }
 
 const _v = new THREE.Vector3();
@@ -183,6 +159,7 @@ export const StudioHallway3D = forwardRef<StudioHallwayHandle, StudioHallway3DPr
     } = props;
 
     const mountRef = useRef<HTMLDivElement>(null);
+    const sharedWorld = useSharedWorldRenderer();
 
     const cbRef = useRef({
       onFocusChange,
@@ -236,7 +213,7 @@ export const StudioHallway3D = forwardRef<StudioHallwayHandle, StudioHallway3DPr
 
     useEffect(() => {
       wakeRef.current?.();
-    }, [matrixActive]);
+    }, [matrixActive, isOverlayOpen]);
 
     useEffect(() => {
       const container = mountRef.current;
@@ -246,7 +223,6 @@ export const StudioHallway3D = forwardRef<StudioHallwayHandle, StudioHallway3DPr
       const anchors = sceneAnchors(scene3d);
       const anchorAngles = anchors.map((a) => a.angle);
 
-      const isSoftwareGl = detectSoftwareWebGL();
       const disposables: Array<{ dispose: () => void }> = [];
       const track = <T extends { dispose: () => void }>(item: T): T => {
         disposables.push(item);
@@ -257,25 +233,19 @@ export const StudioHallway3D = forwardRef<StudioHallwayHandle, StudioHallway3DPr
       /* Renderer (with Stencil Buffer for Window-Only Exterior View)  */
       /* ------------------------------------------------------------ */
 
-      const renderer = new THREE.WebGLRenderer({
-        antialias: !isSoftwareGl,
-        powerPreference: "high-performance",
-        alpha: false,
-        stencil: true,
-      });
-      renderer.outputColorSpace = THREE.SRGBColorSpace;
-      renderer.toneMapping = THREE.ACESFilmicToneMapping;
+      const renderer = sharedWorld.renderer;
+      if (!renderer) return;
+      sharedWorld.attachCanvas(container);
+      configureSharedRenderer(renderer, "hallway");
       renderer.toneMappingExposure = 0.96;
       renderer.shadowMap.enabled = false;
       renderer.autoClear = false;
 
       const initialW = container.clientWidth || window.innerWidth;
       const initialH = container.clientHeight || window.innerHeight;
-      let dprCap = isSoftwareGl ? 1 : Math.min(window.devicePixelRatio || 1, 2);
+      let dprCap = Math.min(window.devicePixelRatio || 1, 2);
       renderer.setPixelRatio(dprCap);
       renderer.setSize(initialW, initialH);
-      container.innerHTML = "";
-      container.appendChild(renderer.domElement);
 
       // 4 clean render passes:
       // 1. hallwayScene  -> opaque architectural walls, floor, ceiling, doors, frames, mullions
@@ -1710,7 +1680,7 @@ export const StudioHallway3D = forwardRef<StudioHallwayHandle, StudioHallway3DPr
       /* ------------------------------------------------------------ */
 
       let rafId = 0;
-      let breathTimer: number | null = null;
+      const breathTimer: number | null = null;
       let birdWakeTimer: number | null = null;
       let disposed = false;
       let lastTime = performance.now();
@@ -1754,14 +1724,7 @@ export const StudioHallway3D = forwardRef<StudioHallwayHandle, StudioHallway3DPr
 
       const scheduleNextFrame = () => {
         if (disposed || rafId || breathTimer !== null) return;
-        if (isSoftwareGl) {
-          breathTimer = window.setTimeout(() => {
-            breathTimer = null;
-            if (!disposed) rafId = requestAnimationFrame(step);
-          }, 16);
-        } else {
-          rafId = requestAnimationFrame(step);
-        }
+        rafId = requestAnimationFrame(step);
       };
 
       function requestRender() {
@@ -1771,7 +1734,7 @@ export const StudioHallway3D = forwardRef<StudioHallwayHandle, StudioHallway3DPr
 
       const step = () => {
         rafId = 0;
-        if (disposed) return;
+        if (disposed || flagsRef.current.isOverlayOpen) return;
 
         const now = performance.now();
         const dt = Math.min(0.05, Math.max(0.001, (now - lastTime) / 1000));
@@ -1985,7 +1948,7 @@ export const StudioHallway3D = forwardRef<StudioHallwayHandle, StudioHallway3DPr
         requestRender();
       };
 
-      if (!isSoftwareGl) renderer.compile(scene, camera);
+      renderer.compile(scene, camera);
       applyPose(pose);
       updateBirds(performance.now());
       renderFrame();
@@ -2010,22 +1973,7 @@ export const StudioHallway3D = forwardRef<StudioHallwayHandle, StudioHallway3DPr
         window.removeEventListener("keydown", onKeyDown);
         window.removeEventListener("resize", onResize);
 
-        const canvasEl = renderer.domElement;
-        try {
-          canvasEl.remove();
-        } catch {
-          /* teardown must never throw */
-        }
-        window.setTimeout(() => {
-          try {
-            renderer.dispose();
-            if (!isSoftwareGl) {
-              renderer.getContext()?.getExtension("WEBGL_lose_context")?.loseContext();
-            }
-          } catch {
-            /* ignore */
-          }
-        }, 0);
+        sharedWorld.detachCanvas(container);
         for (const d of disposables) {
           try {
             d.dispose();
@@ -2035,7 +1983,7 @@ export const StudioHallway3D = forwardRef<StudioHallwayHandle, StudioHallway3DPr
         }
       };
       // eslint-disable-next-line react-hooks/exhaustive-deps
-    }, []);
+    }, [sharedWorld]);
 
     return (
       <div

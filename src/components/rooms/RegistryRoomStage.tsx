@@ -6,6 +6,7 @@ import { ROOMS } from "@/config/environment/rooms";
 import type { Destination, EnvironmentRoom, RoomId } from "@/config/environment/types";
 import { useTheme } from "@/lib/theme";
 import { createRoomTextureQueue } from "./roomTextureQueue";
+import { configureSharedRenderer, useSharedWorldRenderer } from "@/lib/world/SharedWorldRenderer";
 
 /**
  * RegistryRoomStage — the L1 environment layer, rendered from data.
@@ -20,22 +21,6 @@ const HEX_RE = /^#[0-9a-fA-F]{6}$/;
 
 function safeAccent(hex: string): string {
   return HEX_RE.test(hex) ? hex : "#d9a441";
-}
-
-function detectSoftwareWebGL(): boolean {
-  if (typeof document === "undefined") return false;
-  try {
-    const probe = document.createElement("canvas");
-    const gl = probe.getContext("webgl2") || probe.getContext("webgl");
-    if (!gl) return true;
-    const ext = gl.getExtension("WEBGL_debug_renderer_info");
-    const param = ext ? ext.UNMASKED_RENDERER_WEBGL : gl.RENDERER;
-    const gpu = String(gl.getParameter(param) ?? "");
-    gl.getExtension("WEBGL_lose_context")?.loseContext();
-    return /SwiftShader|llvmpipe|softpipe|Software|Basic Render/i.test(gpu);
-  } catch {
-    return false;
-  }
 }
 
 function makeCanvas(w: number, h: number): [HTMLCanvasElement, CanvasRenderingContext2D] {
@@ -130,6 +115,7 @@ export function RegistryRoomStage({ roomId }: { roomId: RoomId }) {
 
 function RegistryRoomGL({ room }: { room: EnvironmentRoom }) {
   const mountRef = useRef<HTMLDivElement | null>(null);
+  const sharedWorld = useSharedWorldRenderer();
   const navigate = useNavigate();
   const navigateRef = useRef(navigate);
   useEffect(() => {
@@ -145,7 +131,6 @@ function RegistryRoomGL({ room }: { room: EnvironmentRoom }) {
     const container = mountRef.current;
     if (!container) return;
 
-    const isSoftwareGl = detectSoftwareWebGL();
     const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     const day = room.lighting.followsDeviceTheme && themeRef.current === "light";
     const accent = safeAccent(room.lighting.accentHex || room.accentHex);
@@ -161,18 +146,12 @@ function RegistryRoomGL({ room }: { room: EnvironmentRoom }) {
     const camera = new THREE.PerspectiveCamera(56, width / height, 0.1, 80);
     camera.rotation.order = "YXZ";
 
-    const renderer = new THREE.WebGLRenderer({
-      antialias: !isSoftwareGl,
-      powerPreference: "high-performance",
-      alpha: false,
-    });
-    renderer.outputColorSpace = THREE.SRGBColorSpace;
-    renderer.toneMapping = THREE.ACESFilmicToneMapping;
+    const renderer = sharedWorld.renderer as THREE.WebGLRenderer;
+    if (!renderer) return;
+    sharedWorld.attachCanvas(container);
+    configureSharedRenderer(renderer, room.id);
     renderer.toneMappingExposure = day ? 1.0 : 1.12;
-    renderer.setPixelRatio(isSoftwareGl ? 1 : Math.min(window.devicePixelRatio, 2));
     renderer.setSize(width, height);
-    container.innerHTML = "";
-    container.appendChild(renderer.domElement);
 
     if (room.lighting.atmosphere > 0.05) {
       scene.fog = new THREE.Fog(bgColor, 9, Math.max(12, 30 - room.lighting.atmosphere * 14));
@@ -667,10 +646,9 @@ function RegistryRoomGL({ room }: { room: EnvironmentRoom }) {
       });
       mats.forEach((m) => m.dispose());
       for (const tex of loadedTextures) tex.dispose();
-      renderer.dispose();
-      container.innerHTML = "";
+      sharedWorld.detachCanvas(container);
     };
-  }, [room]);
+  }, [room, sharedWorld]);
 
   return (
     <section

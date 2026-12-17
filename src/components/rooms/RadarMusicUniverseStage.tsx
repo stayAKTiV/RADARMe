@@ -11,26 +11,11 @@ import {
   type CelestialWaypoint,
 } from "@/lib/universeMath";
 import { createLunarUniverseTextures } from "./universeTextures";
+import { configureSharedRenderer, useSharedWorldRenderer } from "@/lib/world/SharedWorldRenderer";
 
 const radarmusicRoom = ROOMS.radarmusic;
 
 const _projVec = new THREE.Vector3();
-
-function detectSoftwareWebGL(): boolean {
-  if (typeof document === "undefined") return false;
-  try {
-    const probe = document.createElement("canvas");
-    const gl = probe.getContext("webgl2") || probe.getContext("webgl");
-    if (!gl) return true;
-    const ext = gl.getExtension("WEBGL_debug_renderer_info");
-    const param = ext ? ext.UNMASKED_RENDERER_WEBGL : gl.RENDERER;
-    const gpu = String(gl.getParameter(param) ?? "");
-    gl.getExtension("WEBGL_lose_context")?.loseContext();
-    return /SwiftShader|llvmpipe|softpipe|Software|Basic Render/i.test(gpu);
-  } catch {
-    return false;
-  }
-}
 
 function baseCameraZ(width: number, height: number): number {
   const aspect = width / Math.max(1, height);
@@ -77,6 +62,7 @@ export function RadarMusicUniverseStage() {
 
 function RadarMusicUniverseCanvas() {
   const mountRef = useRef<HTMLDivElement | null>(null);
+  const sharedWorld = useSharedWorldRenderer();
   const waypointElRefs = useRef<Record<string, HTMLDivElement | null>>({});
   const [activeStarId, setActiveStarId] = useState<string>(CELESTIAL_WAYPOINTS[0].id);
   const activeStarIdRef = useRef<string>(CELESTIAL_WAYPOINTS[0].id);
@@ -95,7 +81,6 @@ function RadarMusicUniverseCanvas() {
     const container = mountRef.current;
     if (!container) return;
 
-    const isSoftwareGl = detectSoftwareWebGL();
     const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
     const width = container.clientWidth || window.innerWidth;
@@ -108,18 +93,12 @@ function RadarMusicUniverseCanvas() {
     const camera = new THREE.PerspectiveCamera(42, width / height, 0.1, 260);
     camera.position.set(0, 0.12, initCamZ);
 
-    const renderer = new THREE.WebGLRenderer({
-      antialias: !isSoftwareGl,
-      powerPreference: "high-performance",
-      alpha: false,
-    });
-    renderer.outputColorSpace = THREE.SRGBColorSpace;
-    renderer.toneMapping = THREE.ACESFilmicToneMapping;
+    const renderer = sharedWorld.renderer as THREE.WebGLRenderer;
+    if (!renderer) return;
+    sharedWorld.attachCanvas(container);
+    configureSharedRenderer(renderer, "radarmusic");
     renderer.toneMappingExposure = 1.08;
-    renderer.setPixelRatio(isSoftwareGl ? 1 : Math.min(window.devicePixelRatio, 2));
     renderer.setSize(width, height);
-    container.innerHTML = "";
-    container.appendChild(renderer.domElement);
 
     const maxAnisotropy = Math.min(8, renderer.capabilities.getMaxAnisotropy() || 1);
     const textures = createLunarUniverseTextures(maxAnisotropy);
@@ -360,7 +339,7 @@ function RadarMusicUniverseCanvas() {
       );
       camera.lookAt(0, 0, 0);
 
-      if (!reducedMotion && !isSoftwareGl) {
+      if (!reducedMotion) {
         moonMesh.rotation.y += dt * 0.022;
       }
 
@@ -391,19 +370,18 @@ function RadarMusicUniverseCanvas() {
         const unsettled = applyCameraAndRender(dt);
         const done = () => {
           renderBusy = false;
-          if (!disposed && (renderDirty || unsettled || (!isSoftwareGl && !reducedMotion))) {
+          if (!disposed && (renderDirty || unsettled || !reducedMotion)) {
             requestRender();
           }
         };
-        if (isSoftwareGl) afterDraw(done);
-        else done();
+        afterDraw(done);
       });
     };
 
     requestRenderRef.current = requestRender;
 
     applyCameraAndRender(0.016);
-    if (!isSoftwareGl && !reducedMotion) {
+    if (!reducedMotion) {
       requestRender();
     }
 
@@ -472,10 +450,9 @@ function RadarMusicUniverseCanvas() {
       domEl.removeEventListener("webglcontextlost", onContextLost);
       for (const d of disposables) d.dispose();
       textures.dispose();
-      renderer.dispose();
-      container.innerHTML = "";
+      sharedWorld.detachCanvas(container);
     };
-  }, []);
+  }, [sharedWorld]);
 
   return (
     <section

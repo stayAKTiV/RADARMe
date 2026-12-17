@@ -117,6 +117,12 @@ async function startLocalPostgrest() {
     grant select, insert, update, delete on all tables in schema public to service_role;
     grant usage, select on all sequences in schema public to service_role;
     revoke all on all tables in schema public from anon, authenticated;
+    grant execute on function public.register_for_event(uuid, uuid, timestamptz) to service_role;
+    grant execute on function public.cancel_event_registration(uuid, uuid, timestamptz) to service_role;
+    grant execute on function public.update_event_guarded(uuid, uuid, boolean, jsonb) to service_role;
+    revoke all on function public.register_for_event(uuid, uuid, timestamptz) from anon, authenticated;
+    revoke all on function public.cancel_event_registration(uuid, uuid, timestamptz) from anon, authenticated;
+    revoke all on function public.update_event_guarded(uuid, uuid, boolean, jsonb) from anon, authenticated;
     notify pgrst, 'reload schema';
   `);
 

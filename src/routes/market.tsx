@@ -1,5 +1,7 @@
+import { useCallback, useState } from "react";
 import { createFileRoute } from "@tanstack/react-router";
 import { RegistryRoomStage } from "@/components/rooms/RegistryRoomStage";
+import { RadarStoreOverlay, type RadarStorePanel } from "@/features/radarstore/RadarStoreOverlay";
 
 export const Route = createFileRoute("/market")({
   head: () => ({
@@ -8,7 +10,7 @@ export const Route = createFileRoute("/market")({
       {
         name: "description",
         content:
-          "RADARStore: a premium physical showroom for RADAR services, products and events, with the architectural billboard.",
+          "RADARStore: the RADARCharts commercial environment — RADAR Services, RADAR Wallet and the live RADAR billboard.",
       },
     ],
   }),
@@ -16,5 +18,24 @@ export const Route = createFileRoute("/market")({
 });
 
 function RADARStoreEntry() {
-  return <RegistryRoomStage roomId="radarstore" />;
+  const [panel, setPanel] = useState<RadarStorePanel>(null);
+
+  const onHotspotActivate = useCallback((hotspotId: string) => {
+    if (hotspotId === "hs-store-services") {
+      setPanel("services");
+      return true;
+    }
+    if (hotspotId === "hs-store-wallet") {
+      setPanel("wallet");
+      return true;
+    }
+    return false;
+  }, []);
+
+  return (
+    <div className="relative h-[100dvh] w-full overflow-hidden">
+      <RegistryRoomStage roomId="radarstore" onHotspotActivate={onHotspotActivate} />
+      <RadarStoreOverlay panel={panel} onPanelChange={setPanel} />
+    </div>
+  );
 }

@@ -24,6 +24,8 @@ import { useStudioFrame } from "@/components/layout/StudioFrameContext";
 import { type StudioDoorway } from "@/config/hallwayRegistry";
 import { studioAudio, type StudioAudioSnapshot } from "@/lib/studioAudio";
 import { useTheme, type ThemeMode } from "@/lib/theme";
+import { routeEntryForPath } from "@/config/environment/routeMap";
+import { useWorldController } from "@/lib/world/WorldControllerContext";
 
 // three.js is ~1 MB. The wing passage is only mounted when a visitor walks into
 // a wing, so it is split out of the entry chunk and fetched on demand.
@@ -62,6 +64,7 @@ function StudioAppFrame({ children }: { children: ReactNode }) {
   const router = useRouter();
   const pathname = useRouterState({ select: (s) => s.location.pathname });
   const { theme, mode, setMode } = useTheme();
+  const world = useWorldController();
   const {
     menuOpen,
     setMenuOpen,
@@ -126,10 +129,12 @@ function StudioAppFrame({ children }: { children: ReactNode }) {
       }
       setActiveWing(null);
       if (doorway.route) {
+        const destination = routeEntryForPath(doorway.route);
+        if (destination && !world.requestTransition(destination.roomId, doorway.id)) return;
         void router.navigate({ to: doorway.route });
       }
     },
-    [router, setActiveWing, setMapOpen, setMenuOpen],
+    [router, setActiveWing, setMapOpen, setMenuOpen, world],
   );
 
   const handleEnterRouteFromWing = useCallback(
@@ -137,9 +142,11 @@ function StudioAppFrame({ children }: { children: ReactNode }) {
       setActiveWing(null);
       setMapOpen(false);
       setMenuOpen(false);
+      const destination = routeEntryForPath(route);
+      if (destination && !world.requestTransition(destination.roomId, "wing-passage")) return;
       void router.navigate({ to: route });
     },
-    [router, setActiveWing, setMapOpen, setMenuOpen],
+    [router, setActiveWing, setMapOpen, setMenuOpen, world],
   );
 
   const handleSwitchToHallway = useCallback(() => {

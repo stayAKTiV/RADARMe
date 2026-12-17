@@ -718,6 +718,13 @@ export const EXTERNAL_DESTINATIONS = [
 
 export const ALL_ROUTES: RouteEntry[] = [...ENVIRONMENT_ROUTES, ...APPLICATION_ROUTES];
 
+/** Resolve the most specific declared route for a browser pathname. */
+export function routeEntryForPath(pathname: string): RouteEntry | undefined {
+  return [...ALL_ROUTES]
+    .filter((route) => route.path.startsWith("/") && pathname.startsWith(route.path))
+    .sort((a, b) => b.path.length - a.path.length)[0];
+}
+
 export function routesForRoom(roomId: RoomId): RouteEntry[] {
   return ALL_ROUTES.filter((r) => r.roomId === roomId);
 }

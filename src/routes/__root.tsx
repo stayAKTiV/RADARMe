@@ -22,6 +22,7 @@ import { AppShell } from "../components/layout/AppShell";
 import { RadarSitePreloader } from "../components/loading/RadarSitePreloader";
 import { ErrorBoundary } from "../components/ErrorBoundary";
 import { useTvDpadNavigation } from "../hooks/use-tv-dpad-navigation";
+import { WorldControllerProvider, useSyncWorldRoute } from "../lib/world/WorldControllerContext";
 
 function NotFoundComponent() {
   return (
@@ -231,15 +232,24 @@ function RootComponent() {
       <QueryClientProvider client={queryClient}>
         <ThemeProvider>
           <AuthProvider>
-            <AppShell>
-              <div key={pathname} className="route-transition">
-                <Outlet />
-              </div>
-            </AppShell>
+            <WorldControllerProvider>
+              <WorldRouteSync pathname={pathname}>
+                <AppShell>
+                  <div className="route-transition">
+                    <Outlet />
+                  </div>
+                </AppShell>
+              </WorldRouteSync>
+            </WorldControllerProvider>
             <RadarSitePreloader visible={showPreloader} label={preloaderLabel} minVisibleMs={260} />
           </AuthProvider>
         </ThemeProvider>
       </QueryClientProvider>
     </ErrorBoundary>
   );
+}
+
+function WorldRouteSync({ pathname, children }: { pathname: string; children: ReactNode }) {
+  useSyncWorldRoute(pathname);
+  return children;
 }

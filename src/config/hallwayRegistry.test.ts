@@ -2,6 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { STUDIO_DOORWAYS, STUDIO_WALL_FRAMES, STUDIO_WINDOWS } from "./hallwayRegistry";
 import { ROOMS, ROOM_ORDER } from "./environment/rooms";
+import { WINGS } from "./environment/wings";
 
 /**
  * WS-1 replaced the hardcoded hallway anchor list with a projection of the
@@ -29,13 +30,15 @@ test("every projected door keeps its registry identity", () => {
   }
 });
 
-test("twin-door wing hallways point to their exact 2 doors", () => {
+test("wing hallways point to every configured branch door", () => {
   const wings = STUDIO_DOORWAYS.filter((d) => d.entryKind === "wing");
   assert.ok(wings.length > 0, "no wing doors projected");
   for (const wing of wings) {
     assert.ok(wing.branchDoors, `${wing.title} is a wing but has no branch doors`);
-    assert.equal(wing.branchDoors.length, 2);
-    assert.equal(wing.subRooms.length, 2);
+    const source = WINGS.find((candidate) => candidate.title === wing.title);
+    assert.ok(source, `${wing.title} has no source wing`);
+    assert.equal(wing.branchDoors.length, source.doors.length);
+    assert.equal(wing.subRooms.length, source.doors.length);
   }
 });
 

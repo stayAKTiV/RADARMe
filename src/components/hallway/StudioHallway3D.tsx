@@ -14,6 +14,7 @@ import {
   computeWallArcSpans,
   shouldReportPillMove,
 } from "@/lib/hallwayGeometry";
+import { DOORWAY_GEOMETRY } from "@/lib/doorwayGeometry";
 import {
   HALLWAY_FRAME_H,
   HALLWAY_FRAME_W,
@@ -38,6 +39,7 @@ import { configureSharedRenderer, useSharedWorldRenderer } from "@/lib/world/Sha
 import {
   createBirdTexture,
   createDoorSignTexture,
+  createInformationBoardTexture,
   createSigilTexture,
   createSkyTexture,
 } from "./hallwayTextures";
@@ -464,7 +466,7 @@ export const StudioHallway3D = forwardRef<StudioHallwayHandle, StudioHallway3DPr
         scene.add(mesh);
       };
 
-      const DOOR_HEIGHT = 2.95;
+      const DOOR_HEIGHT = DOORWAY_GEOMETRY.openingHeight;
 
       const doorOpenings = scene3d.doors
         .map((d) => ({
@@ -644,8 +646,16 @@ export const StudioHallway3D = forwardRef<StudioHallwayHandle, StudioHallway3DPr
       const portalGeo = track(new THREE.PlaneGeometry(1.62, 2.8));
       const signGeo = track(new THREE.PlaneGeometry(1.96, 0.74));
       const glowGeo = track(new THREE.PlaneGeometry(2.8, 2.8));
-      const hitGeo = track(new THREE.BoxGeometry(2.1, 3.2, 0.5));
-      const thresholdGeo = track(new THREE.BoxGeometry(1.9, 0.03, 0.4));
+      const hitGeo = track(
+        new THREE.BoxGeometry(
+          DOORWAY_GEOMETRY.openingWidth,
+          DOORWAY_GEOMETRY.interactionHeight,
+          DOORWAY_GEOMETRY.interactionDepth,
+        ),
+      );
+      const thresholdGeo = track(
+        new THREE.BoxGeometry(DOORWAY_GEOMETRY.openingWidth, 0.03, DOORWAY_GEOMETRY.thresholdDepth),
+      );
       const sconceGeo = track(new THREE.BoxGeometry(1.1, 0.05, 0.16));
 
       for (const door of scene3d.doors) {
@@ -1044,6 +1054,72 @@ export const StudioHallway3D = forwardRef<StudioHallwayHandle, StudioHallway3DPr
         planeById.set(frame.id, art);
 
         frameRigs.push({ frame, group, bezelMat, lampWashMat, hover: 0, focus: 0 });
+      }
+
+      /* ------------------------------------------------------------ */
+      /* Destination information boards                                */
+      /* ------------------------------------------------------------ */
+
+      const boardPanelGeo = track(new THREE.PlaneGeometry(3.2, 1.2));
+      const boardBackGeo = track(new THREE.BoxGeometry(3.34, 1.34, 0.12));
+      const boardRailHGeo = track(new THREE.BoxGeometry(3.42, 0.06, 0.16));
+      const boardRailVGeo = track(new THREE.BoxGeometry(0.06, 1.34, 0.16));
+      const boardBackMat = track(
+        new THREE.MeshPhysicalMaterial({
+          color: 0x171922,
+          roughness: 0.36,
+          metalness: 0.52,
+          clearcoat: 0.42,
+        }),
+      );
+      const boardRailMat = track(
+        new THREE.MeshPhysicalMaterial({
+          color: 0xb59150,
+          roughness: 0.28,
+          metalness: 0.9,
+          clearcoat: 0.4,
+        }),
+      );
+      const boardY = 4.58;
+      for (const board of scene3d.boards) {
+        const group = new THREE.Group();
+        const r = HALLWAY_R_OUTER - 0.05;
+        group.position.set(r * Math.cos(board.angle), 0, r * Math.sin(board.angle));
+        group.lookAt(0, 0, 0);
+        group.rotateY(Math.PI);
+
+        const back = new THREE.Mesh(boardBackGeo, boardBackMat);
+        back.position.set(0, boardY, -0.045);
+        group.add(back);
+
+        const boardTexture = track(createInformationBoardTexture(board, isDark(), maxAniso));
+        const panelMat = track(
+          new THREE.MeshStandardMaterial({
+            map: boardTexture,
+            roughness: 0.45,
+            metalness: 0.08,
+            emissive: 0xfff4dd,
+            emissiveIntensity: isDark() ? 0.07 : 0.025,
+          }),
+        );
+        const panel = new THREE.Mesh(boardPanelGeo, panelMat);
+        panel.position.set(0, boardY, 0.04);
+        group.add(panel);
+
+        const top = new THREE.Mesh(boardRailHGeo, boardRailMat);
+        top.position.set(0, boardY + 0.67, 0.1);
+        group.add(top);
+        const bottom = new THREE.Mesh(boardRailHGeo, boardRailMat);
+        bottom.position.set(0, boardY - 0.67, 0.1);
+        group.add(bottom);
+        const left = new THREE.Mesh(boardRailVGeo, boardRailMat);
+        left.position.set(-1.68, boardY, 0.1);
+        group.add(left);
+        const right = new THREE.Mesh(boardRailVGeo, boardRailMat);
+        right.position.set(1.68, boardY, 0.1);
+        group.add(right);
+
+        scene.add(group);
       }
 
       /* ------------------------------------------------------------ */
@@ -1461,7 +1537,7 @@ export const StudioHallway3D = forwardRef<StudioHallwayHandle, StudioHallway3DPr
           beginGlide(
             {
               ...focus,
-              r: HALLWAY_R_OUTER - 0.85,
+              r: HALLWAY_R_OUTER - DOORWAY_GEOMETRY.approachDistance,
               y: 1.66,
               pitch: 0.01,
             },

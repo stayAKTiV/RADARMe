@@ -2,6 +2,7 @@ import { useEffect, useRef } from "react";
 import * as THREE from "three";
 import { ErrorBoundary } from "@/components/ErrorBoundary";
 import type { BranchDoorDestination, StudioDoorway } from "@/config/hallwayRegistry";
+import { getWingDoorLayout } from "@/lib/doorwayGeometry";
 import { createArchitecturalDoorSignTexture } from "./hallwayTextures";
 import { configureSharedRenderer, useSharedWorldRenderer } from "@/lib/world/SharedWorldRenderer";
 
@@ -44,9 +45,9 @@ function speckle(
 }
 
 /**
- * Enclosed twin-door wing passageway, fully in the studio's 3D language.
+ * Enclosed wing passageway, fully in the studio's 3D language.
  * You open the door, walk down a narrow enclosed corridor that still reads as
- * the same hallway, and reach two accent-lit doors. No web-styled panels.
+ * the same hallway, and reach registry-defined accent-lit doors. No web-styled panels.
  */
 export function WingPassage3D({ wing, onEnterRoute, onClose }: WingPassage3DProps) {
   const doors = wing.branchDoors ?? [];
@@ -63,7 +64,7 @@ export function WingPassage3D({ wing, onEnterRoute, onClose }: WingPassage3DProp
           <div className="max-w-md rounded-2xl border border-amber-500/25 bg-[#141109] p-6 text-center">
             <h1 className="font-display text-xl font-semibold">{wing.title}</h1>
             <p className="mt-2 text-sm text-amber-100/75">
-              The passageway paused on this device. The two doors are still reachable directly.
+              The passageway paused on this device. Its doors are still reachable directly.
             </p>
             <div className="mt-5 flex flex-wrap justify-center gap-2">
               {doors.map((door) =>
@@ -308,22 +309,24 @@ function WingPassageGL({
     entryJambTop.position.set(0, 2.35, 5.5);
     scene.add(entryJambTop);
 
-    // ---- Two branch doors at the end of the passage ----
+    // ---- Registry-defined branch doors at the end of the passage ----
     const doors = wing.branchDoors ?? [];
     const pickables: THREE.Mesh[] = [];
     const doorStates: Array<{
       hinge: THREE.Group;
       trim: THREE.MeshStandardMaterial;
       light: THREE.PointLight;
+      swingSign: number;
     }> = [];
 
-    doors.slice(0, 2).forEach((door: BranchDoorDestination, idx: number) => {
+    doors.forEach((door: BranchDoorDestination, idx: number) => {
       const accent = safeAccent(door.accentHex);
-      const xCenter = idx === 0 ? -0.65 : 0.65;
+      const layout = getWingDoorLayout(idx, doors.length);
+      const xCenter = layout.xCenter;
       const accentColor = new THREE.Color(accent);
 
       const hinge = new THREE.Group();
-      hinge.position.set(idx === 0 ? xCenter - 0.5 : xCenter + 0.5, 0, -5.5);
+      hinge.position.set(layout.hingeX, 0, -5.5);
       scene.add(hinge);
       const leafMat = new THREE.MeshStandardMaterial({
         color: isDark ? 0x0b0e14 : 0x181412,
@@ -331,7 +334,7 @@ function WingPassageGL({
         metalness: 0.16,
       });
       const leaf = new THREE.Mesh(new THREE.BoxGeometry(1.0, 2.2, 0.07), leafMat);
-      leaf.position.set(idx === 0 ? 0.5 : -0.5, 1.1, 0);
+      leaf.position.set(layout.leafOffsetX, 1.1, 0);
       leaf.userData.doorIndex = idx;
       hinge.add(leaf);
       pickables.push(leaf);
@@ -346,7 +349,7 @@ function WingPassageGL({
           emissiveIntensity: 0.035,
         }),
       );
-      inset.position.set(idx === 0 ? 0.5 : -0.5, 1.12, 0.041);
+      inset.position.set(layout.leafOffsetX, 1.12, 0.041);
       hinge.add(inset);
 
       const trim = new THREE.MeshStandardMaterial({
@@ -425,7 +428,7 @@ function WingPassageGL({
       light.position.set(xCenter, 1.55, -4.92);
       scene.add(light);
 
-      doorStates.push({ hinge, trim, light });
+      doorStates.push({ hinge, trim, light, swingSign: layout.xCenter < 0 ? 1 : -1 });
     });
 
     // ---- Entry glide: door swings shut behind you as you walk in ----
@@ -442,6 +445,8 @@ function WingPassageGL({
       entryPivot.rotation.y = DOOR_OPEN;
     }
     let entryDone = entryT >= 1;
+    let returning = false;
+    let returnStart = 0;
 
     let yaw = 0;
     let pitch = 0;
@@ -479,9 +484,19 @@ function WingPassageGL({
       return null;
     }
 
+    function beginReturn() {
+      if (!entryDone || returning) return;
+      if (reducedMotion) {
+        closeRef.current();
+        return;
+      }
+      returning = true;
+      returnStart = performance.now();
+    }
+
     function activate(hit: { doorIndex: number; back: boolean }) {
       if (hit.back) {
-        closeRef.current();
+        beginReturn();
         return;
       }
       const door = doors[hit.doorIndex];
@@ -505,7 +520,7 @@ function WingPassageGL({
       hoveredDoor = nextIndex;
       if (hoveredDoor >= 0 && doorStates[hoveredDoor]) {
         const st = doorStates[hoveredDoor];
-        st.hinge.rotation.y = hoveredDoor === 0 ? 0.14 : -0.14;
+        st.hinge.rotation.y = st.swingSign * 0.14;
         st.trim.emissiveIntensity = 1.1;
         st.light.intensity = 7;
       }
@@ -541,14 +556,14 @@ function WingPassageGL({
       dragging = false;
       const stationary =
         Math.abs(e.clientX - downX) + Math.abs(e.clientY - downY) < 8 && moved < 12;
-      if (entryDone && stationary) {
+      if (entryDone && !returning && stationary) {
         const hit = pick(e.clientX, e.clientY);
         if (hit) activate(hit);
       }
     };
 
     const onKeyDown = (e: KeyboardEvent) => {
-      if (e.key === "Escape") closeRef.current();
+      if (e.key === "Escape") beginReturn();
     };
 
     const onResize = () => {
@@ -579,7 +594,17 @@ function WingPassageGL({
       const dt = Math.min(0.08, Math.max(0.001, clock.getDelta()));
       const now = performance.now();
 
-      if (!entryDone) {
+      if (returning) {
+        const returnT = Math.min(1, (now - returnStart) / 900);
+        const eased = easeInOut(returnT);
+        camera.position.z = lerp(REST_Z, START_Z, eased);
+        entryPivot.rotation.y = DOOR_OPEN * eased;
+        if (returnT >= 1) {
+          returning = false;
+          closeRef.current();
+          return;
+        }
+      } else if (!entryDone) {
         entryT = Math.min(1, (now - start) / ENTRY_MS);
         const eased = easeInOut(entryT);
         camera.position.z = lerp(START_Z, REST_Z, eased);
@@ -630,7 +655,7 @@ function WingPassageGL({
     <section
       role="dialog"
       aria-modal="true"
-      aria-label={wing.title + " — enclosed passageway with two doors"}
+      aria-label={wing.title + " — enclosed passageway"}
       className="fixed inset-0 z-20 overflow-hidden bg-[#080604] select-none"
       data-testid="wing-passage-gl"
     >

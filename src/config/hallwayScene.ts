@@ -13,7 +13,7 @@
  *     gallery face — it never carries a door. A visitor never has to choose
  *     between left and right.
  *
- *  2. RHYTHM. Three wall images, then a door. Repeated per bay. This shortens
+ *  2. RHYTHM. Four wall images, then a door. Repeated per bay. This shortens
  *     the walk between destinations without collapsing the experience.
  *
  *  3. SIGIL. A hallway that carries a single passage puts the founder sigil on
@@ -31,6 +31,7 @@ import { ROOMS, ROOM_ORDER } from "@/config/environment/rooms";
 import { WINGS } from "@/config/environment/wings";
 import { HALLWAY_WALL_IMAGES } from "@/config/hallwayWallArt";
 import type { EnvironmentRoom, RoomId } from "@/config/environment/types";
+import { DOORWAY_GEOMETRY } from "@/lib/doorwayGeometry";
 
 /* ------------------------------------------------------------------ */
 /* Geometry constants                                                  */
@@ -40,8 +41,8 @@ export const HALLWAY_R_OUTER = 18;
 export const HALLWAY_R_INNER = 12.2;
 export const HALLWAY_WALL_HEIGHT = 6.2;
 
-/** Wall images between two doors. The brief: "3 wall images, then a door". */
-export const FRAMES_PER_BAY = 3;
+/** Wall images between two doors. The gallery brief requires four per bay. */
+export const FRAMES_PER_BAY = 4;
 
 /** A bay is one door plus the frames that precede it. */
 export const UNITS_PER_BAY = FRAMES_PER_BAY + 1;
@@ -103,6 +104,19 @@ export interface SceneFrame {
   slotInBay: number;
 }
 
+export interface SceneBoard {
+  id: string;
+  kind: "board";
+  title: string;
+  leftLabel: string;
+  leftText: string;
+  rightLabel: string;
+  rightText: string;
+  side: HallwayWallSide;
+  angle: number;
+  bayIndex: number;
+}
+
 export interface SceneWindow {
   id: string;
   kind: "window";
@@ -130,6 +144,7 @@ export type SceneAnchor = SceneDoor | SceneFrame;
 export interface HallwayScene {
   doors: SceneDoor[];
   frames: SceneFrame[];
+  boards: SceneBoard[];
   windows: SceneWindow[];
   sigil: SceneSigil;
   /** Total angular span covered by the bay rhythm. */
@@ -203,9 +218,9 @@ function wingForRoom(roomId: RoomId) {
 /**
  * Build the hallway scene from the registry.
  *
- * The bay rhythm is: [frame][frame][frame][door] repeated. Doors are evenly
- * distributed around the ring, so the walk between any two destinations is
- * always exactly three wall images long.
+ * The bay rhythm is: [frame][frame][frame][frame][door] repeated. Doors are evenly
+ * distributed around the ring, so each destination approach has the same
+ * four-image gallery rhythm.
  */
 export function buildHallwayScene(): HallwayScene {
   const rooms = hallwayRooms();
@@ -215,12 +230,13 @@ export function buildHallwayScene(): HallwayScene {
 
   const doors: SceneDoor[] = [];
   const frames: SceneFrame[] = [];
+  const boards: SceneBoard[] = [];
   let frameCounter = 1;
 
   rooms.forEach((room, bayIndex) => {
     const bayStart = bayIndex * baySpan;
 
-    // Three frames lead up to the door at the end of the bay.
+    // Four frames lead up to the door at the end of the bay.
     for (let slot = 1; slot <= FRAMES_PER_BAY; slot++) {
       const hero = HALLWAY_HERO_IMAGES[(frameCounter - 1) % HALLWAY_HERO_IMAGES.length];
       frames.push({
@@ -241,6 +257,17 @@ export function buildHallwayScene(): HallwayScene {
     }
 
     const wing = wingForRoom(room.id);
+    const boardCopy = boardContentFor(room.id, wing);
+    boards.push({
+      id: `board-${room.id}`,
+      kind: "board",
+      ...boardCopy,
+      side: "outer",
+      // The board is mounted above the gallery rhythm in the first unit of the
+      // bay. Its angle is derived from the same bay span as frames and doors.
+      angle: bayStart + unitSpan * 0.5,
+      bayIndex,
+    });
     const isExit = room.id === "exit";
     const doorAngle = bayStart + UNITS_PER_BAY * unitSpan;
 
@@ -275,7 +302,7 @@ export function buildHallwayScene(): HallwayScene {
             .map((d) => ({ label: d.label, to: "", externalUrl: d.externalUrl })),
       side: "outer",
       angle: doorAngle,
-      halfWidth: Math.atan2(0.95, HALLWAY_R_OUTER),
+      halfWidth: Math.asin(DOORWAY_GEOMETRY.openingWidth / (2 * HALLWAY_R_OUTER)),
       bayIndex,
     });
   });
@@ -298,6 +325,7 @@ export function buildHallwayScene(): HallwayScene {
   return {
     doors,
     frames,
+    boards,
     windows,
     sigil: {
       side: "inner",
@@ -310,6 +338,55 @@ export function buildHallwayScene(): HallwayScene {
     },
     span: Math.PI * 2,
     entryAngle: 0,
+  };
+}
+
+function boardContentFor(
+  roomId: RoomId,
+  wing: ReturnType<typeof wingForRoom>,
+): Omit<SceneBoard, "id" | "kind" | "side" | "angle" | "bayIndex"> {
+  if (roomId === "radarmusic") {
+    return {
+      title: "RADARMusic",
+      leftLabel: "DISCOVER",
+      leftText: "Charts · Podcast · Editorials",
+      rightLabel: "RETURN",
+      rightText: "Curated · Legacies · remRADAR",
+    };
+  }
+  if (roomId === "motherland") {
+    return {
+      title: "MotherLand",
+      leftLabel: "COMMUNITY",
+      leftText: "Creators · Mentorship · Events",
+      rightLabel: "DISCOVER",
+      rightText: "Learning · Challenges · Recognition",
+    };
+  }
+  if (roomId === "exit") {
+    return {
+      title: "RADARCharts",
+      leftLabel: "EXIT",
+      leftText: "Continue to radarcharts.net",
+      rightLabel: "REM",
+      rightText: "Royal Empire Management",
+    };
+  }
+  if (wing?.id === "wing-radarkit") {
+    return {
+      title: "RADARKit",
+      leftLabel: "OPERATIONS",
+      leftText: "Artist workspace · Distribution",
+      rightLabel: "RADARRoom",
+      rightText: "Culture · Listening · Community",
+    };
+  }
+  return {
+    title: "Store & Hub",
+    leftLabel: "STORE",
+    leftText: "Services · Products · Orders",
+    rightLabel: "HUB",
+    rightText: "Submissions · Opportunities · Support",
   };
 }
 

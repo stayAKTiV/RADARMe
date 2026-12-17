@@ -16,7 +16,6 @@ export function MotherLandStage() {
   const navigate = useNavigate();
   const returnRoute = ROOMS[room.returnTo]?.route ?? "/";
 
-
   return (
     <div
       className="fixed inset-0"

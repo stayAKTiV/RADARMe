@@ -128,6 +128,7 @@ jobs:
       PGUSER: postgres
       PGPASSWORD: postgres
       PGDATABASE: radarme_staging
+      RADARME_ALLOW_DESTRUCTIVE_TEST: radarme_staging
     steps:
       - name: Check out repository
         uses: actions/checkout@v7
@@ -150,6 +151,19 @@ jobs:
 
       - name: Live PostgreSQL integration tests
         run: npm run test:live-postgres
+
+      - name: Install PostgREST
+        run: |
+          curl -sSL -o /tmp/postgrest.tar.xz \
+            https://github.com/PostgREST/postgrest/releases/download/v16.8/postgrest-v16.8-linux-static-x86-64.tar.xz
+          tar -xf /tmp/postgrest.tar.xz -C /tmp
+          chmod +x /tmp/postgrest
+          /tmp/postgrest --version
+
+      - name: PostgREST adapter integration tests
+        env:
+          POSTGREST_BIN: /tmp/postgrest
+        run: npm run test:postgrest
 
   render:
     name: Confirm Render auto-deploy

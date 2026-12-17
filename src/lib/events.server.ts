@@ -28,6 +28,7 @@ import type {
 
 import { createD1EventStore } from "./events.store.d1";
 import type { D1DatabaseLike } from "./users.store";
+import { resolveDbProvider } from "./db.provider";
 
 let cachedStore: EventStore | undefined;
 let nodeStorePromise: Promise<EventStore> | undefined;
@@ -58,14 +59,6 @@ function serverEnv(): Record<string, unknown> {
   return { ...process.env, ...fromGlobal };
 }
 
-function getSupabaseConfig(): { url: string; serviceRoleKey: string } | null {
-  const env = serverEnv();
-  const url = typeof env.SUPABASE_URL === "string" ? env.SUPABASE_URL.trim() : "";
-  const serviceRoleKey =
-    typeof env.SUPABASE_SERVICE_ROLE_KEY === "string" ? env.SUPABASE_SERVICE_ROLE_KEY.trim() : "";
-  return url && serviceRoleKey ? { url, serviceRoleKey } : null;
-}
-
 async function loadNodeStore(): Promise<EventStore> {
   if (!nodeStorePromise) {
     nodeStorePromise = import("./events.store.node").then((m) => m.createNodeEventStore());
@@ -92,21 +85,20 @@ async function store(): Promise<EventStore> {
   if (cachedStore) return cachedStore;
 
   const d1 = await getD1Binding();
-  if (d1) {
-    cachedStore = createD1EventStore(async () => d1);
+  const resolution = resolveDbProvider({
+    env: serverEnv(),
+    hasD1Binding: Boolean(d1),
+    isWorkersRuntime: isWorkersRuntime(),
+  });
+  if (!resolution.ok) throw new Error(resolution.error);
+
+  if (resolution.provider === "d1") {
+    cachedStore = createD1EventStore(async () => d1 as D1DatabaseLike);
     return cachedStore;
   }
-
-  const supabase = getSupabaseConfig();
-  if (supabase) {
-    cachedStore = await loadSupabaseStore(supabase);
+  if (resolution.provider === "supabase") {
+    cachedStore = await loadSupabaseStore(resolution.supabase!);
     return cachedStore;
-  }
-
-  if (isWorkersRuntime()) {
-    throw new Error(
-      "[RADARMe] The D1 binding `DB` was not found in the Workers environment for the event store.",
-    );
   }
 
   cachedStore = await loadNodeStore();

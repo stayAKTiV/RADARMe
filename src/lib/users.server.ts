@@ -35,6 +35,7 @@ import type {
 export type { ProfilePatch, PublicUser };
 
 import { createD1Store, type D1DatabaseLike } from "./users.store";
+import { resolveDbProvider } from "./db.provider";
 
 let cachedStore: UserStore | undefined;
 let nodeStorePromise: Promise<UserStore> | undefined;
@@ -69,14 +70,6 @@ function serverEnv(): Record<string, unknown> {
   return { ...process.env, ...fromGlobal };
 }
 
-/** Server-only Supabase configuration. The service-role key is never read by client code. */
-function getSupabaseConfig(): { url: string; serviceRoleKey: string } | null {
-  const env = serverEnv();
-  const url = typeof env.SUPABASE_URL === "string" ? env.SUPABASE_URL.trim() : "";
-  const serviceRoleKey =
-    typeof env.SUPABASE_SERVICE_ROLE_KEY === "string" ? env.SUPABASE_SERVICE_ROLE_KEY.trim() : "";
-  return url && serviceRoleKey ? { url, serviceRoleKey } : null;
-}
 
 /** Dev/CLI-only: the Node store, loaded lazily. Never bundled for Workers. */
 async function loadNodeStore(): Promise<UserStore> {
@@ -105,23 +98,20 @@ async function store(): Promise<UserStore> {
   if (cachedStore) return cachedStore;
 
   const d1 = await getD1Binding();
-  if (d1) {
-    cachedStore = createD1Store(async () => d1);
+  const resolution = resolveDbProvider({
+    env: serverEnv(),
+    hasD1Binding: Boolean(d1),
+    isWorkersRuntime: isWorkersRuntime(),
+  });
+  if (!resolution.ok) throw new Error(resolution.error);
+
+  if (resolution.provider === "d1") {
+    cachedStore = createD1Store(async () => d1 as D1DatabaseLike);
     return cachedStore;
   }
-
-  const supabase = getSupabaseConfig();
-  if (supabase) {
-    cachedStore = await loadSupabaseStore(supabase);
+  if (resolution.provider === "supabase") {
+    cachedStore = await loadSupabaseStore(resolution.supabase!);
     return cachedStore;
-  }
-
-  if (isWorkersRuntime()) {
-    throw new Error(
-      "[RADARMe] The D1 binding `DB` was not found in the Workers environment. " +
-        "Add a d1_databases binding to wrangler.json; the deploy workflow " +
-        "resolves the database id automatically.",
-    );
   }
 
   cachedStore = await loadNodeStore();

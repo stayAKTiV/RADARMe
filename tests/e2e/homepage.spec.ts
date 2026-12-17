@@ -249,8 +249,21 @@ test.describe("Music Studio Hallway & Unified Studio Frame", () => {
 
     // Wait for hydration before interacting. Clicking an un-hydrated form
     // triggers a native submit that reloads the page and clears the fields,
-    // which would make this test pass for the wrong reason.
+    // which would make this test pass for the wrong reason. A controlled
+    // input filled before hydration is also reset when React attaches, so
+    // wait for the React fiber on the form itself.
     await page.waitForLoadState("networkidle");
+    await page.waitForFunction(
+      () => {
+        const form = document.querySelector("form");
+        if (!form) return false;
+        return Object.keys(form).some(
+          (k) => k.startsWith("__reactFiber$") || k.startsWith("__reactProps$"),
+        );
+      },
+      undefined,
+      { timeout: 30_000 },
+    );
 
     await page.getByLabel(/^Email$/i).fill("nobody@radarme.test");
     const password = page.getByLabel(/^Password$/i);

@@ -169,3 +169,25 @@ test("AppShell does not mount the Distribution stage (the route owns the gate)",
     "AppShell must not mount DistributionStage — it would bypass the server gate",
   );
 });
+
+/* ------------------------------------------------------------------ */
+/* B4 — release-management workflows stay reachable                    */
+/* ------------------------------------------------------------------ */
+
+test("DistributionStage keeps release, catalogue and account destinations reachable", () => {
+  assert.match(stageSource, /distribution-workspace/);
+  assert.match(stageSource, /room\.destinations/);
+  assert.match(stageSource, /distribution-destination-orders/);
+  assert.match(stageSource, /distribution-destination-account/);
+  assert.match(stageSource, /to="\/hub\/orders"/);
+  assert.match(stageSource, /to="\/settings"/);
+});
+
+test("DistributionStage does not present DSP delivery or RADARKit as live", () => {
+  assert.match(stageSource, /not live/);
+  assert.match(stageSource, /DSP delivery and the\s+RADARKit handoff are not live/);
+  const room = ROOMS.distribution;
+  const radarkit = room.destinations.find((d) => d.id === "dest-dist-radarkit");
+  assert.ok(radarkit, "RADARKit destination must remain declared");
+  assert.equal(radarkit!.status, "pending");
+});

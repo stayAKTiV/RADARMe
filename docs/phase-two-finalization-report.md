@@ -4,7 +4,8 @@
 **Finalization branch:** `phase-two-finalization`
 **Starting `main` SHA:** `41d131446074fb158df0d680489bf705c11527a3`
 **PR #22 tested SHA before finalization fixes:** `d1fbc3510ea7c5979f3c8310458120e6d3371b25`
-**Final candidate SHA:** recorded after the final report commit; the tested implementation SHA is recorded below.
+**Tested implementation SHA:** `0bbe18a28073993b90a60bbb89ec90eac58190d7`
+**Final documentation follow-up:** this report is updated in a documentation-only commit after the tested implementation.
 **Release posture:** reviewable release candidate; **not merged and not deployed**.
 
 ## Executive result
@@ -50,7 +51,7 @@ Statuses use the repository vocabulary: `VERIFIED — PASS`, `IMPLEMENTED — NO
 
 ## Exact verification evidence
 
-The final implementation was tested from the finalization branch before the report commit. The implementation test SHA is the commit immediately preceding this report commit and is recorded in the final Git history.
+The final implementation was tested from the finalization branch before the documentation-only follow-up. The tested implementation SHA is `0bbe18a28073993b90a60bbb89ec90eac58190d7`; the final branch tip also contains only the report-SHA clarification after that tested implementation.
 
 | Command                                                                   | Result                                                                                                                                                                                                                           |
 | ------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |

@@ -11,6 +11,10 @@ const textFiles = trackedFiles.filter(
 );
 const contents = new Map(textFiles.map((file) => [file, readFileSync(`${root}/${file}`, "utf8")]));
 const failures = [];
+const clientExposedServiceRoleKey = new RegExp(
+  ["VITE", "SUPABASE", "SERVICE", "ROLE", "KEY"].join("_"),
+  "i",
+);
 
 function requireFile(file, predicate, message) {
   const content = contents.get(file);
@@ -58,7 +62,7 @@ for (const script of ["typecheck", "lint", "test:contract", "build"]) {
 }
 
 for (const [file, content] of contents) {
-  if (/VITE_SUPABASE_SERVICE_ROLE_KEY/i.test(content)) {
+  if (clientExposedServiceRoleKey.test(content)) {
     failures.push(`${file}: service-role key must not use a VITE_ client-exposed variable`);
   }
   if (

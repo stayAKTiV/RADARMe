@@ -96,4 +96,3 @@ export const GALLERY_ASSET_SHORTFALL = {
   missingAssets: 20 - HALLWAY_WALL_IMAGES.length,
   note: "Frames cycle the nine approved owner assets until the remaining eleven arrive.",
 } as const;
-

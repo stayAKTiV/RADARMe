@@ -716,7 +716,7 @@ function RadarRoomGLCanvas() {
       for (const t of tickerTextures) t.dispose();
       sharedWorld.detachCanvas(container);
     };
-  }, [sharedWorld]);
+  }, [sharedWorld, world]);
 
   return (
     <section

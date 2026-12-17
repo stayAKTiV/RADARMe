@@ -667,7 +667,7 @@ function RegistryRoomGL({ room }: { room: EnvironmentRoom }) {
       for (const tex of loadedTextures) tex.dispose();
       sharedWorld.detachCanvas(container);
     };
-  }, [room, sharedWorld]);
+  }, [room, sharedWorld, world]);
 
   return (
     <section

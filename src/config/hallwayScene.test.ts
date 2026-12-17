@@ -209,5 +209,8 @@ test("every hung frame carries an approved owner asset, and the shortfall is dec
     GALLERY_ASSET_SHORTFALL.requiredUniqueAssets - GALLERY_ASSET_SHORTFALL.approvedAssets,
     GALLERY_ASSET_SHORTFALL.missingAssets,
   );
-  assert.ok(GALLERY_ASSET_SHORTFALL.missingAssets > 0, "update the declaration when the owner supplies the missing assets");
+  assert.ok(
+    GALLERY_ASSET_SHORTFALL.missingAssets > 0,
+    "update the declaration when the owner supplies the missing assets",
+  );
 });

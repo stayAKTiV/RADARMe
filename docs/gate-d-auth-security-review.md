@@ -78,6 +78,14 @@ No change was made to `src/lib/world/**`, `src/components/rooms/**`, the GL rout
 | `npm run lint` | PASS for all new files; 6 pre-existing prettier errors remain in `src/components/rooms/*` (not touched by this slice) |
 | `npm run build` | PASS — exit 0 |
 
+## 5a. Phase Three A addendum — service-role and RLS
+
+- **Provider control is fail-closed.** `src/lib/db.provider.ts` requires `RADARME_DB_PROVIDER=supabase` in production and throws when it is missing, invalid, or when `SUPABASE_URL` / `SUPABASE_SERVICE_ROLE_KEY` are absent. Production cannot select `d1` or `node`. Covered by `src/lib/db.provider.test.ts` (10 tests).
+- **Service-role credential isolation.** `SUPABASE_SERVICE_ROLE_KEY` is read only from the server environment in `users.server.ts` / `events.server.ts` via `db.provider.ts`; it is never `VITE_*` and never returned to the client. The migration credential (`RADARME_STAGING_DATABASE_URL`) is separate and is not used at runtime.
+- **RLS posture unchanged.** RLS is enabled on all three tables with zero policies; `validate-migrations.mjs` rejects any `create policy`. No browser access to the service-role credential was introduced.
+- **RPC privileges verified on live PostgreSQL 15.** `anon` and `authenticated` cannot execute `register_for_event`; `service_role` can; functions are `security invoker`.
+- **D-6 status:** migration 0003 and the transaction functions were executed and verified against a local PostgreSQL 15 instance (35/35 checks, including 50 concurrent registrations against capacity 10). A hosted Supabase staging rehearsal remains open — no credentials were available in the sandbox.
+
 ## 6. Residual risk
 
 - Live Postgres transaction behaviour (row-lock contention, RPC error mapping) is unverified until a staging rehearsal is approved.

@@ -7,7 +7,7 @@ This guide covers deployment of the Phase Two release candidate to the existing 
 - Repository: `stayAKTiV/RADARMe`
 - Review PR: [PR #23](https://github.com/stayAKTiV/RADARMe/pull/23)
 - Branch: `phase-two-finalization`
-- Current review candidate: `f0b2834d935415bef211e37ac6bd72690ce60886`
+- Current review candidate: `a0f31296d155a99167ccfaf9466497bbe14784af`
 - Status: PR #23 open; not merged and not deployed
 - Target service: `https://radarme.onrender.com`
 - Runtime: Node 22 with Nitro `node-server` preset

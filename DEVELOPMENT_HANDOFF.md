@@ -6,7 +6,7 @@
 > [`DEVELOPMENT_STATE.md`](./DEVELOPMENT_STATE.md). The sections below are the prior
 > handoff record, preserved for history; several of them (in-memory mocks, three-frame
 > bays, twin-door DOM overlay) describe states that have since been superseded on the
-> review branch `phase-two-finalization` at candidate `f0b2834d935415bef211e37ac6bd72690ce60886`.
+> review branch `phase-two-finalization` at candidate `a0f31296d155a99167ccfaf9466497bbe14784af`.
 
 ## Current State
 

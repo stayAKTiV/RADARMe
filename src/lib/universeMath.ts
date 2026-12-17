@@ -73,6 +73,18 @@ export const CELESTIAL_WAYPOINTS: CelestialWaypoint[] = [
     spectralHex: "#fef3c7",
     magnitude: 0.95,
   },
+  {
+    id: "dest-remradar",
+    label: "remRADAR",
+    subtitle: "remRADAR — RADARCharts by REM",
+    href: "https://radarcharts.net/remradar",
+    tag: "STAR 06",
+    azimuthDeg: 0,
+    elevationDeg: 30,
+    radius: 5.6,
+    spectralHex: "#fcd34d",
+    magnitude: 1.05,
+  },
 ];
 
 export interface Vec3 {

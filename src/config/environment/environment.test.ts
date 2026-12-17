@@ -129,6 +129,28 @@ test("every destination is well-formed for its kind", () => {
   }
 });
 
+test("RADARMusic exposes all six destinations, including remRADAR", () => {
+  const music = ROOMS.radarmusic;
+  const labels = music.destinations.map((d) => d.label);
+  assert.deepEqual(labels, [
+    "Charts",
+    "Podcasts",
+    "Editorials",
+    "Curated / Playlists",
+    "Legacies",
+    "remRADAR",
+  ]);
+  const remradar = music.destinations.find((d) => d.id === "dest-remradar");
+  assert.ok(remradar, "dest-remradar destination is missing");
+  assert.equal(remradar.kind, "external");
+  assert.equal(remradar.externalUrl, "https://radarcharts.net/remradar");
+  assert.equal(remradar.status, "live");
+  assert.ok(
+    music.hotspots.some((hs) => hs.destinationId === "dest-remradar"),
+    "remRADAR needs a physical hotspot in the room",
+  );
+});
+
 test("no destination is presented as live without a resolvable target", () => {
   for (const d of allDestinations()) {
     if (d.status === "live") {

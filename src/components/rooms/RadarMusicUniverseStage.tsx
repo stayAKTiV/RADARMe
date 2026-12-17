@@ -477,7 +477,7 @@ function RadarMusicUniverseCanvas() {
         </h1>
       </header>
 
-      {/* Five Real Celestial Star Waypoints projected directly onto WebGL star coordinates */}
+      {/* Six Real Celestial Star Waypoints projected directly onto WebGL star coordinates */}
       <div className="pointer-events-none absolute inset-0 z-10 overflow-hidden">
         {CELESTIAL_WAYPOINTS.map((star) => {
           const isActive = activeStar.id === star.id;
@@ -514,7 +514,11 @@ function RadarMusicUniverseCanvas() {
                 />
                 <span
                   aria-hidden="true"
-                  className={`pointer-events-none absolute left-1/2 top-5 -translate-x-1/2 whitespace-nowrap rounded-full border border-white/15 bg-black/70 px-2 py-1 font-mono text-[9px] uppercase tracking-[0.12em] text-white/85 shadow-lg transition-opacity ${isActive ? "opacity-100" : "opacity-0 group-hover:opacity-100 group-focus-visible:opacity-100"}`}
+                  className={`pointer-events-none absolute left-1/2 top-5 -translate-x-1/2 whitespace-nowrap rounded-full border bg-black/70 px-2 py-1 font-mono text-[9px] uppercase tracking-[0.12em] shadow-lg transition-colors ${
+                    isActive
+                      ? "border-white/40 bg-black/85 text-white"
+                      : "border-white/15 text-white/85"
+                  }`}
                 >
                   {star.label}
                 </span>

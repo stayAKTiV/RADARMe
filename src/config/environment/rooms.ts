@@ -144,6 +144,15 @@ const RADARMUSIC: EnvironmentRoom = {
       destinationId: "dest-legacies",
       reducedMotionSafe: true,
     },
+    {
+      id: "hs-signal-remradar",
+      label: "remRADAR",
+      ariaLabel: "remRADAR signal — the REM portfolio home",
+      position: { x: 0, y: 2.6, z: -8.4 },
+      interaction: "proximity",
+      destinationId: "dest-remradar",
+      reducedMotionSafe: true,
+    },
   ],
   destinations: [
     {
@@ -191,6 +200,14 @@ const RADARMUSIC: EnvironmentRoom = {
       kind: "external",
       // Verified live on 2026-12-01 — the master prompt assumed this was pending.
       externalUrl: "https://radarcharts.net/radarmusic/legacies",
+      status: "live",
+    },
+    {
+      id: "dest-remradar",
+      label: "remRADAR",
+      description: "The remRADAR home — RADARCharts by REM.",
+      kind: "external",
+      externalUrl: "https://radarcharts.net/remradar",
       status: "live",
     },
   ],

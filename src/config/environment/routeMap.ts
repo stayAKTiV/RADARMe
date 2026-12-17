@@ -705,6 +705,12 @@ export const EXTERNAL_DESTINATIONS = [
     verified: true,
   },
   {
+    id: "ext-remradar",
+    label: "remRADAR",
+    url: "https://radarcharts.net/remradar",
+    verified: true,
+  },
+  {
     id: "ext-radarkit",
     label: "RADARKit",
     url: "https://radarkit.radarcharts.net",

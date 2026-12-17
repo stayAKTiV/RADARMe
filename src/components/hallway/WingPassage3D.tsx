@@ -3,6 +3,7 @@ import * as THREE from "three";
 import { ErrorBoundary } from "@/components/ErrorBoundary";
 import type { BranchDoorDestination, StudioDoorway } from "@/config/hallwayRegistry";
 import { createArchitecturalDoorSignTexture } from "./hallwayTextures";
+import { configureSharedRenderer, useSharedWorldRenderer } from "@/lib/world/SharedWorldRenderer";
 
 interface WingPassage3DProps {
   wing: StudioDoorway;
@@ -114,6 +115,7 @@ function WingPassageGL({
   onClose: () => void;
 }) {
   const mountRef = useRef<HTMLDivElement | null>(null);
+  const sharedWorld = useSharedWorldRenderer();
   const enterRef = useRef(onEnterRoute);
   const closeRef = useRef(onClose);
   useEffect(() => {
@@ -138,18 +140,12 @@ function WingPassageGL({
     const camera = new THREE.PerspectiveCamera(58, width / height, 0.1, 60);
     camera.rotation.order = "YXZ";
 
-    const renderer = new THREE.WebGLRenderer({
-      antialias: true,
-      powerPreference: "high-performance",
-      alpha: false,
-    });
-    renderer.outputColorSpace = THREE.SRGBColorSpace;
-    renderer.toneMapping = THREE.ACESFilmicToneMapping;
+    const renderer = sharedWorld.renderer as THREE.WebGLRenderer;
+    if (!renderer) return;
+    sharedWorld.attachCanvas(container);
+    configureSharedRenderer(renderer, "hallway");
     renderer.toneMappingExposure = isDark ? 0.96 : 1.04;
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
     renderer.setSize(width, height);
-    container.innerHTML = "";
-    container.appendChild(renderer.domElement);
 
     // ---- Procedural textures ----
     const [wallCanvas, wallCtx] = makeCanvas(256, 256);
@@ -626,10 +622,9 @@ function WingPassageGL({
       mats.forEach((m) => m.dispose());
       wallTex.dispose();
       floorTex.dispose();
-      renderer.dispose();
-      container.innerHTML = "";
+      sharedWorld.detachCanvas(container);
     };
-  }, [wing]);
+  }, [wing, sharedWorld]);
 
   return (
     <section

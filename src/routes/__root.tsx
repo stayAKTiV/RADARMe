@@ -23,6 +23,7 @@ import { RadarSitePreloader } from "../components/loading/RadarSitePreloader";
 import { ErrorBoundary } from "../components/ErrorBoundary";
 import { useTvDpadNavigation } from "../hooks/use-tv-dpad-navigation";
 import { WorldControllerProvider, useSyncWorldRoute } from "../lib/world/WorldControllerContext";
+import { SharedWorldRendererProvider } from "../lib/world/SharedWorldRenderer";
 
 function NotFoundComponent() {
   return (
@@ -233,13 +234,15 @@ function RootComponent() {
         <ThemeProvider>
           <AuthProvider>
             <WorldControllerProvider>
-              <WorldRouteSync pathname={pathname}>
-                <AppShell>
-                  <div className="route-transition">
-                    <Outlet />
-                  </div>
-                </AppShell>
-              </WorldRouteSync>
+              <SharedWorldRendererProvider>
+                <WorldRouteSync pathname={pathname}>
+                  <AppShell>
+                    <div className="route-transition">
+                      <Outlet />
+                    </div>
+                  </AppShell>
+                </WorldRouteSync>
+              </SharedWorldRendererProvider>
             </WorldControllerProvider>
             <RadarSitePreloader visible={showPreloader} label={preloaderLabel} minVisibleMs={260} />
           </AuthProvider>

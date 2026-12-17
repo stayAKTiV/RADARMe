@@ -41,6 +41,21 @@ export function useSyncWorldRoute(pathname: string): EnvironmentId {
   const controller = useWorldController();
   const environment = routeEntryForPath(pathname)?.roomId ?? "hallway";
   useEffect(() => {
+    const state = controller.getState();
+    const transition = state.transition;
+
+    // A route change is the router-side completion signal for a spatial
+    // transition. Advance the controller before completing it so a direct
+    // route activation cannot skip the validated lifecycle.
+    if (transition?.to === environment) {
+      if (transition.state === "preparing") controller.setTransitionState("transitioning");
+      controller.completeTransition(transition.nonce);
+      return;
+    }
+
+    // Browser back/forward or a hard link may invalidate a pending spatial
+    // request. Release the lock and let syncTo establish the recovered state.
+    if (transition && transition.to !== environment) controller.cancelTransition();
     controller.syncTo(environment);
   }, [controller, environment]);
   return environment;

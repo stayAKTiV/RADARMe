@@ -48,6 +48,9 @@ jobs:
       - name: Lint
         run: npm run lint
 
+      - name: Migration safety validation
+        run: npm run test:migrations
+
       - name: Architecture contract tests
         run: npm run test:contract
 

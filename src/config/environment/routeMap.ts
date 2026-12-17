@@ -96,7 +96,7 @@ export const ENVIRONMENT_ROUTES: RouteEntry[] = [
     environment: true,
     responsibility:
       "Restricted professional studio: release operations, DSP delivery, RADARKit entrance.",
-    gap: "Access is enforced on the server: the loader reads an HttpOnly HMAC-signed session cookie and the studio markup is only produced when it verifies. The unlock password is compared against a SHA-256 digest in the server environment, in constant time. Remaining gap: there is no user table, so the studio is unlocked by one shared access password rather than per-artist accounts, and RADARME_SESSION_SECRET must be set in production or sessions will not survive a restart.",
+    gap: "Access is enforced on the server: the loader reads an HttpOnly HMAC-signed session cookie and the studio markup is only produced when it verifies. Artist accounts use per-user scrypt password hashes and protected mutations derive identity from the verified session. Production still requires a stable RADARME_SESSION_SECRET for restart-surviving sessions; the RADARKit handoff remains pending its separate integration contract.",
   },
   {
     path: "/motherland",

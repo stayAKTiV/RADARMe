@@ -1,10 +1,10 @@
 # RADARMe — Development State
 
-**Last updated:** 2026-12-17 — Mistral Vibe (phase-one implementation agent)
-**Implementation branch:** `vibe/radarme-phase1-dcc42f`
+**Last updated:** 2026-12-17 — Phase Two closure audit
+**Implementation branch:** `review/phase-two-finalization`
 **Starting main SHA:** `41d131446074fb158df0d680489bf705c11527a3`
-**Final implementation SHA:** see `git log` (head of the branch at handoff)
-**Status:** implementation branch, NOT merged, NOT deployed. Manus finalization pending.
+**Final implementation SHA:** `b48cd2319ce25ef237b609854e5c75fcb1cf0cf6`
+**Status:** PR #23 open and mergeable; NOT merged, NOT deployed. Owner review pending.
 
 ---
 
@@ -28,7 +28,8 @@
 | --- | --- | --- |
 | Typecheck | `npm run typecheck` | PASS (0 errors) |
 | Lint | `npm run lint` | PASS (0 errors, 5 pre-existing `react-refresh` warnings in untouched route files) |
-| Contract tests | `npm run test:contract` | PASS — **145/145** (was 131 on main) |
+| Migration validator | `npm run test:migrations` | PASS — ordered foundation checks, RLS/index/trigger checks, no DROP/seed |
+| Contract tests | `npm run test:contract` | PASS — **147/147** (supported runner; includes 4 durable scenarios) |
 | Production build | `npm run build` | PASS (cloudflare-module default preset; node-server verified via `NITRO_PRESET=node-server` in CI) |
 | Full verify | `npm run verify` | PASS |
 | E2E desktop + mobile | `npm run test:e2e` | PASS — **26/26** (12 chromium + 14 mobile-chromium incl. the previously failing wing-escape test) |
@@ -42,7 +43,7 @@
 | Area | Status |
 | --- | --- |
 | Persistent world lifecycle | **VERIFIED — PASS** (contract-enforced single renderer; route sync + validated transitions; 145 contract + 26 E2E pass) |
-| Renderer ownership | **VERIFIED — PASS** with caveat: the shared renderer's canvas is reparented into the active stage and each stage renders through it; the controller does not yet own the rAF loop itself (each active stage schedules its own loop; only one stage is mounted at a time). Acceptable and documented; a controller-owned loop is the next hardening step. |
+| Renderer ownership | **VERIFIED — PASS**: the provider owns the sole renderer and host-level loop; stages register callbacks and do not schedule/dispose independently. |
 | Spatial navigation (physical entry + return) | **VERIFIED — PASS** for Hallway→wing→Hallway and door entry (E2E). Hallway→RADARMusic→physical-return journey is implemented (white-light beam + universe stage) but the physical walk-back-to-entrance beat inside RADARMusic is **NOT VERIFIED** by an automated test. |
 | Camera pose preservation | **VERIFIED — PASS** for hallway (sessionStorage) + GL rooms (controller). RADARMusic orbital camera is not yet controller-tracked. |
 | Recovery (refresh/deep links/interrupted) | **VERIFIED — PASS** at controller level (`useSyncWorldRoute` cancel/recover; `worldController.test.ts`); refresh/deep-link E2E not added this pass. |
@@ -72,10 +73,14 @@
 
 ## Exact next steps for Manus (integration lead)
 
-1. Check out `vibe/radarme-phase1-dcc42f`; re-run `npm run verify` and `npm run test:e2e` independently — do not trust this document's results.
+1. Re-run the current release gates on `review/phase-two-finalization` independently — do not trust this document's results.
 2. Review the PR #21 shared-renderer caveat above: decide whether the controller-owned rAF loop (single `requestAnimationFrame` driving the active scene) replaces per-stage loops.
 3. Add refresh/deep-link and Hallway→RADARMusic→physical-return E2E coverage.
 4. Verify mobile on a physical iPhone 13 / low-end Android; record device model + OS.
 5. Reconcile with PR owners (leave PRs #19/#20/#21 open until this branch is accepted, then close with a reference to this branch).
 6. Run the security review (auth, entitlements on /distribution, secret handling) against the integrated branch.
 7. Prepare the release-candidate PR; obtain owner approval before any merge or deploy.
+
+## Phase Two closure addendum
+
+The authoritative candidate is PR #23 on `review/phase-two-finalization`. PR #22 is an ancestor of PR #23 and its implementation commits are represented there. Older overlapping PRs remain open for owner disposition. The supported durable test command is `npm run test:contract`; no standalone Vitest command is claimed as passing. The Node JSON store remains single-instance crash-safe but multi-instance last-write-wins; production horizontal scaling requires D1 or a transactional database-backed store. Supabase live connectivity, production migration execution, physical-device testing, and deployment remain `NOT VERIFIED`.

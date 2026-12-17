@@ -24,11 +24,13 @@ The installed `radarme-guardian` skill supplies the review policy and escalation
 Guardian checks and reviews:
 
 - server-only Supabase service-role access;
-- preservation of the existing authentication API and signed HttpOnly sessions;
+- preservation of the existing authentication API and signed HttpOnly/SameSite sessions;
+- one shared WebGL renderer, host-owned frame scheduling, and adapter ownership boundaries;
+- atomic Node persistence primitives, private file mode, corrupt-file recovery, and the documented multi-instance limitation;
 - D1 → opt-in Supabase → Node fallback precedence;
 - migration safety and absence of foundation-table seed data;
 - Supabase production-switch warnings;
-- required typecheck, lint, contract-test, and build gates;
+- required typecheck, lint, migration, contract-test, build, and E2E gates;
 - event-registration transaction requirements for future capacity handling.
 
 ## Supabase production guardrail
@@ -37,4 +39,8 @@ Do not add both `SUPABASE_URL` and `SUPABASE_SERVICE_ROLE_KEY` to the current Re
 
 ## Current baseline
 
-Guardian’s recorded baseline is commit `82e1a5d` on `phase-two-finalization`. The current repository has the server-only Supabase account adapter and applied foundation migrations, but no production account migration or production store switch has occurred.
+## Guardian V2 evidence boundary
+
+Guardian’s source-pattern checks are deterministic repository checks: they can prove ownership markers, forbidden client-secret patterns, migration text safeguards, required scripts, and documentation markers. They cannot prove live Supabase connectivity, production disk persistence, multi-instance transaction safety, physical-device behavior, or a deployed service. Those require runtime/integration/production evidence and are reported separately as `NOT VERIFIED` until executed.
+
+The current candidate is `b48cd2319ce25ef237b609854e5c75fcb1cf0cf6` on `review/phase-two-finalization`, reviewed through PR #23. PR #22 is represented by PR #23. The repository has the server-only Supabase account adapter and foundation migrations, but no production account migration or production store switch has occurred.

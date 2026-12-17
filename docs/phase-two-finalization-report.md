@@ -1,11 +1,11 @@
 # RADARMe Phase Two Finalization Report
 
 **Date:** 2026-12-17
-**Finalization branch:** `phase-two-finalization`
+**Finalization branch:** `review/phase-two-finalization`
 **Starting `main` SHA:** `41d131446074fb158df0d680489bf705c11527a3`
-**PR #22 tested SHA before finalization fixes:** `d1fbc3510ea7c5979f3c8310458120e6d3371b25`
-**Tested implementation SHA:** `0bbe18a28073993b90a60bbb89ec90eac58190d7`
-**Final documentation follow-up:** this report is updated in a documentation-only commit after the tested implementation.
+**PR #22 relationship:** PR #22 is an ancestor of PR #23; its implementation is represented in the consolidated candidate.
+**Current candidate SHA:** `b48cd2319ce25ef237b609854e5c75fcb1cf0cf6`
+**Final documentation follow-up:** this report is maintained on the review branch and remains subject to owner review.
 **Release posture:** reviewable release candidate; **not merged and not deployed**.
 
 ## Executive result
@@ -47,11 +47,11 @@ Statuses use the repository vocabulary: `VERIFIED — PASS`, `IMPLEMENTED — NO
 | RADAR Hub, MotherLand, Distribution Services    | **NOT STARTED**                | Functional DOM routes remain; no fake 3D shells were introduced. Distribution is server-gated.                                                                                            |
 | RADARKit boundary                               | **VERIFIED — PASS**            | RADARKit is not a hallway door; it remains a pending in-room external destination subject to its integration contract.                                                                    |
 | Mobile responsive behavior                      | **VERIFIED — PASS**            | Playwright mobile Chromium emulation passed at the configured mobile profiles, including 390×844 coverage. Physical iPhone/Android testing was not performed.                             |
-| Independent security/reliability review         | **VERIFIED — PASS**            | Source, contract, auth, persistence, build, and E2E review completed; deployment prerequisites remain explicit.                                                                           |
+| Independent security/reliability review         | **IMPLEMENTED — NOT COMPLETE** | Repository-level review and evidence are present; independent owner/external review and production evidence remain required.                                                               |
 
 ## Exact verification evidence
 
-The final implementation was tested from the finalization branch before the documentation-only follow-up. The tested implementation SHA is `0bbe18a28073993b90a60bbb89ec90eac58190d7`; the final branch tip also contains only the report-SHA clarification after that tested implementation.
+The current review candidate is `b48cd2319ce25ef237b609854e5c75fcb1cf0cf6`. The supported contract runner is `npm run test:contract`; the earlier unsupported standalone Vitest invocation is not a pass claim.
 
 | Command                                                                   | Result                                                                                                                                                                                                                           |
 | ------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -60,8 +60,9 @@ The final implementation was tested from the finalization branch before the docu
 | `npm run test:contract`                                                   | **PASS — 147/147**; includes environment, hallway registry, auth, D1, durable Node persistence, shared renderer, and world-controller tests.                                                                                     |
 | `npm run build`                                                           | **PASS** — production Vite/Nitro build completed.                                                                                                                                                                                |
 | `npm run test:e2e`                                                        | **PASS — 26/26** in 4.5 minutes: desktop Chromium and mobile Chromium emulation, including navigation, doorway flows, auth rejection, distribution gating, and mobile checks.                                                    |
-| Standalone `npm exec tsx --test src/lib/users.store.node.durable.test.ts` | **NOT VERIFIED** as a standalone invocation: it hung for over 10 minutes and was terminated. The same durable test file passed as part of the 147-test contract suite; the standalone runner issue is not represented as a pass. |
-| `npm run verify`                                                          | Aggregate command is defined as typecheck + lint + contract + build; those four constituent final commands passed individually.                                                                                                  |
+| `npm run test:migrations`                                                 | **PASS** — ordered migration set, required schema/index/trigger/RLS checks, and no destructive DROP/seed statements.                                                       |
+| Standalone Vitest/tsx durable invocation                                 | **NOT VERIFIED** as a standalone invocation; the supported contract runner is the evidence source.                                                                         |
+| `npm run verify`                                                          | Aggregate command includes typecheck, lint, migration validator, contract tests, and build; run the exact current command on the candidate before merge.                     |
 
 No generated `dist`, `.wrangler`, or Playwright result artifacts are part of the candidate change.
 

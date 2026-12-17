@@ -6,9 +6,9 @@ This guide covers deployment of the Phase Two release candidate to the existing 
 
 - Repository: `stayAKTiV/RADARMe`
 - Review PR: [PR #23](https://github.com/stayAKTiV/RADARMe/pull/23)
-- Branch: `phase-two-finalization`
-- Tested implementation commit: `0bbe18a28073993b90a60bbb89ec90eac58190d7`
-- Final documentation commit: `1bcf96a0846231e0d35b68d5f5614ac9a9ba0d02`
+- Branch: `review/phase-two-finalization`
+- Current review candidate: `b48cd2319ce25ef237b609854e5c75fcb1cf0cf6`
+- Status: PR #23 open; not merged and not deployed
 - Target service: `https://radarme.onrender.com`
 - Runtime: Node 22 with Nitro `node-server` preset
 
@@ -17,6 +17,7 @@ The repository gates passed before this guide was written:
 - Typecheck: pass
 - Lint: pass with five existing Fast Refresh warnings and zero errors
 - Contract tests: 147/147 pass
+- Migration validator: pass; no destructive DROP/seed statements and required foundation objects detected
 - Production build: pass
 - Playwright E2E: 26/26 pass across desktop and mobile Chromium emulation
 

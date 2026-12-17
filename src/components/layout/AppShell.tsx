@@ -33,6 +33,13 @@ const WingPassage3D = lazy(() =>
   import("@/components/hallway/WingPassage3D").then((m) => ({ default: m.WingPassage3D })),
 );
 
+// The RADAR Hub GL stage (Room 04) is the same story: it pulls three.js, so it
+// is fetched only when the visitor is actually on /hub. The hallway and the
+// DOM routes never pay for it at entry.
+const RadarHubStage = lazy(() =>
+  import("@/components/rooms/RadarHubStage").then((m) => ({ default: m.RadarHubStage })),
+);
+
 /**
  * Icon keys from the feature registry → lucide components. A feature names an
  * icon; this map is the only place the two vocabularies meet.
@@ -80,12 +87,16 @@ function StudioAppFrame({ children }: { children: ReactNode }) {
   const [wingEntering, setWingEntering] = useState(false);
 
   const isHallwayHome = pathname === "/";
+  // Phase Three: the RADAR Hub room is a registry-driven GL stage mounted on
+  // the exact /hub route. /hub/* subroutes stay DOM application pages.
+  const isRadarHubRoom = pathname === "/hub";
   const isFullBleedRoute =
     isHallwayHome ||
     pathname === "/remradar" ||
     pathname === "/radarmusic" ||
     pathname === "/media" ||
-    pathname === "/market";
+    pathname === "/market" ||
+    isRadarHubRoom;
   const isDaylight = theme === "light";
 
   useEffect(() => {
@@ -175,7 +186,11 @@ function StudioAppFrame({ children }: { children: ReactNode }) {
         id="main-content"
         className={isFullBleedRoute ? "h-full w-full" : "studio-room-viewport"}
       >
-        {isFullBleedRoute ? (
+        {isRadarHubRoom ? (
+          <Suspense fallback={null}>
+            <RadarHubStage />
+          </Suspense>
+        ) : isFullBleedRoute ? (
           children
         ) : (
           <div className="studio-room-scroll">

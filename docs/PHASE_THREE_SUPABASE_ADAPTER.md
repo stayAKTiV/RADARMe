@@ -23,6 +23,8 @@ SUPABASE_SERVICE_ROLE_KEY=<server-only-service-role-key>
 
 For the approved project, the project ref is `tdfswtsxauyyoyjgxjkl`, so the URL is expected to be `https://tdfswtsxauyyoyjgxjkl.supabase.co` when configuring that environment. The service-role key must be stored in the hosting provider’s secret manager or environment settings and must never be placed in `VITE_*` variables, committed to Git, returned by a server function, or imported from browser code.
 
+**Do not add these variables to the existing Render production service yet.** Adding both variables immediately switches account persistence from the existing Node file store to Supabase. Because the new Supabase database currently has no accounts, existing users could no longer authenticate until an owner-approved account migration and rehearsal have completed. Configure Supabase first only in an isolated staging/rehearsal environment, then verify login, password changes, profiles, email verification, onboarding, rollback, and the final production-switch decision.
+
 The adapter uses native server-side `fetch` against the Supabase PostgREST endpoint. No browser Supabase client is created and no browser-facing RLS policy is added. The database tables remain protected by RLS; the server repository is the controlled trust boundary for this phase.
 
 ## Contract behavior

@@ -1,5 +1,13 @@
 # Development Handoff
 
+> **2026-12-17 — phase-one implementation complete on a branch.** The authoritative,
+> current development state (branch, SHAs, acceptance statuses, verification evidence,
+> blockers, and next steps for the integration agent) now lives in
+> [`DEVELOPMENT_STATE.md`](./DEVELOPMENT_STATE.md). The sections below are the prior
+> handoff record, preserved for history; several of them (in-memory mocks, three-frame
+> bays, twin-door DOM overlay) describe states that have since been superseded on the
+> implementation branch `vibe/radarme-phase1-dcc42f`.
+
 ## Current State
 
 RADARMe is a React 19 / TanStack Start prototype with deterministic mock services, shared RADAR components, route transitions, and a canvas-first five-destination ecosystem shell. The primary navigation now exposes Home, RADARMusic, Motherland, Market, and Media through real routes while preserving existing Hub, Network, MOTHERLand, Intelligence, auth, and onboarding deep links.

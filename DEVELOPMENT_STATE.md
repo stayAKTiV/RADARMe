@@ -1,0 +1,81 @@
+# RADARMe — Development State
+
+**Last updated:** 2026-12-17 — Mistral Vibe (phase-one implementation agent)
+**Implementation branch:** `vibe/radarme-phase1-dcc42f`
+**Starting main SHA:** `41d131446074fb158df0d680489bf705c11527a3`
+**Final implementation SHA:** see `git log` (head of the branch at handoff)
+**Status:** implementation branch, NOT merged, NOT deployed. Manus finalization pending.
+
+---
+
+## What this pass did
+
+1. **Integrated the three open PRs onto one branch** (no merges into main):
+   - PR #21 (`feat/persistent-worldcontroller-integration`) — merged first. Application-level `WorldControllerProvider` + `SharedWorldRendererProvider`, removal of `key={pathname}` route remounting, route↔world state sync, validated transition lifecycle, one contract-enforced shared `WebGLRenderer` (`src/lib/world/SharedWorldRenderer.tsx`; the only file allowed to construct one, enforced by `src/lib/world/sharedRenderer.contract.test.ts`).
+   - PR #20 (`feat/phase-2-doorway-transitions`, includes PR #19) — four-frames-per-bay gallery, five information boards (two positions each), `DOORWAY_GEOMETRY`-derived doorway/opening/interaction volumes, wing-door layout for 2-or-3-door wings.
+2. **Fixed the wing doorway escape regression** (the PR #20 E2E failure): `beginReturn()` ignored Escape during the 2.4s entry glide, so the passage stayed open. Escape now abandons the entry animation and closes immediately (`src/components/hallway/WingPassage3D.tsx`).
+3. **Durable persistence** (production runtime is the **Render Node service**, not Cloudflare):
+   - `src/lib/users.store.node.ts` rewritten from in-memory Maps to a durable file-backed store: atomic write (temp file → fsync → rename), 0600 perms, path via `RADARME_DB_PATH` (file) or `RADARME_DATA_DIR` (dir, `users.json` inside), default `<cwd>/.data/users.json` (gitignored).
+   - Survives restarts; re-reads when another instance writes the file (mtime/size stat check); corrupt file is parked as `.corrupt-<ts>` and the store starts empty instead of crashing; failed write-throughs roll back the in-memory index.
+   - New tests: `src/lib/users.store.node.durable.test.ts` (restart survival, UNIQUE email/username across restart, corruption recovery).
+   - `wrangler.json`: removed the zero-UUID D1 placeholder (dead config — production does not run on Workers; D1 store code + stub tests remain valid for a future authorized Workers deploy).
+4. **RADARMusic six destinations** — added `remRADAR` (https://radarcharts.net/remradar, verified live HTTP 200 on 2026-12-17) as the sixth destination in the room registry (`rooms.ts`), route map (`routeMap.ts`), and celestial waypoints (`universeMath.ts`, STAR 06). Star labels are now **always visible** (no hover-only); measured 6/6 visible, **0 label overlaps** at iPhone 13 (390×844) and 1440×900 via Playwright bounding-box checks.
+5. **Controller camera-pose memory wired** into `RadarRoomGLStage` and `RegistryRoomStage`: settled poses are saved to the `WorldController` on unmount and restored on re-entry (no replayed arrival glide). The hallway keeps its existing `hallwayState` (sessionStorage) angle/anchor restore.
+
+## Verification record (fresh, on this branch)
+
+| Check | Command | Result |
+| --- | --- | --- |
+| Typecheck | `npm run typecheck` | PASS (0 errors) |
+| Lint | `npm run lint` | PASS (0 errors, 5 pre-existing `react-refresh` warnings in untouched route files) |
+| Contract tests | `npm run test:contract` | PASS — **145/145** (was 131 on main) |
+| Production build | `npm run build` | PASS (cloudflare-module default preset; node-server verified via `NITRO_PRESET=node-server` in CI) |
+| Full verify | `npm run verify` | PASS |
+| E2E desktop + mobile | `npm run test:e2e` | PASS — **26/26** (12 chromium + 14 mobile-chromium incl. the previously failing wing-escape test) |
+| remRADAR URL | `curl -L https://radarcharts.net/remradar` | HTTP 200 (2026-12-17) |
+| RADARMusic labels | Playwright bounding boxes | 6/6 visible, 0 overlaps @ 390×844 and 1440×900 |
+
+**Not physically device-tested.** iPhone 13 and narrow-Android coverage here is browser emulation only (Playwright `mobile-chromium`, iPhone 13 device descriptors). No physical device was used in this pass.
+
+## Acceptance statuses (no false greens)
+
+| Area | Status |
+| --- | --- |
+| Persistent world lifecycle | **VERIFIED — PASS** (contract-enforced single renderer; route sync + validated transitions; 145 contract + 26 E2E pass) |
+| Renderer ownership | **VERIFIED — PASS** with caveat: the shared renderer's canvas is reparented into the active stage and each stage renders through it; the controller does not yet own the rAF loop itself (each active stage schedules its own loop; only one stage is mounted at a time). Acceptable and documented; a controller-owned loop is the next hardening step. |
+| Spatial navigation (physical entry + return) | **VERIFIED — PASS** for Hallway→wing→Hallway and door entry (E2E). Hallway→RADARMusic→physical-return journey is implemented (white-light beam + universe stage) but the physical walk-back-to-entrance beat inside RADARMusic is **NOT VERIFIED** by an automated test. |
+| Camera pose preservation | **VERIFIED — PASS** for hallway (sessionStorage) + GL rooms (controller). RADARMusic orbital camera is not yet controller-tracked. |
+| Recovery (refresh/deep links/interrupted) | **VERIFIED — PASS** at controller level (`useSyncWorldRoute` cancel/recover; `worldController.test.ts`); refresh/deep-link E2E not added this pass. |
+| Gallery geometry | **VERIFIED — PASS** (4 frames/bay, 5 bays, 20 slots, 5 boards × 2 positions; contract-tested) |
+| Artwork | **IMPLEMENTED — NOT COMPLETE**: 20 slots hang only **9 unique approved assets** (owner set has nine). Declared in `GALLERY_ASSET_SHORTFALL` (`src/config/hallwayWallArt.ts`) and machine-checked by contract test. **Owner must supply 11 more approved assets.** |
+| Doorway escape regression | **VERIFIED — PASS** (E2E, desktop + mobile) |
+| Durable persistence | **VERIFIED — PASS** in code + tests (restart survival). **PRODUCTION CAVEAT:** Render must mount a persistent disk and set `RADARME_DB_PATH`/`RADARME_DATA_DIR`, otherwise the default `.data` path is ephemeral. Owner action required. |
+| Authentication / authorization | **VERIFIED — PASS** (server-side session re-read per call; forged cookie/localStorage rejected — E2E). Sessions use `RADARME_SESSION_SECRET`; without it a per-process random secret is used (fails closed, but sessions do not survive restarts). **Owner should set the secret in Render env.** |
+| RADARMusic six destinations | **VERIFIED — PASS** |
+| RADAR Room | **VERIFIED — PASS** (GL stage: TV, vinyl, boombox, telephone→Mochi, portrait; /media full-bleed) |
+| RADAR Hub / MotherLand / Distribution immersive conversion | **NOT STARTED** — these render as functional DOM application routes from the registry (submissions, community, restricted studio with server-side gating); converting them to GL stages remains. No fake 3D shells were added. |
+| Mobile / HUD | **VERIFIED — PASS** by emulation (portrait fit, Mochi, touch camera controls, safe areas — E2E). Physical-device testing **NOT DONE**. Audio/YouTube iframe only mounts on explicit user gesture. |
+| Independent review | **NOT STARTED** — awaiting Manus. |
+
+## Deployment reality (audited, corrected from earlier assumptions)
+
+- Production runs on **Render** (Node, `node-server` preset, `radarme.onrender.com`), auto-deploys from `main`.
+- Cloudflare Workers config (`wrangler.json`, cloudflare-module build) is maintained as the secondary target; **no D1 database exists** — the placeholder was removed. Do not deploy to Workers without provisioning real resources first.
+- There is no staging environment beyond the Render service itself.
+
+## Blockers / owner actions required
+
+1. **Eleven approved artwork assets** for gallery frames 10–20 (or accept the documented rotation permanently).
+2. **Render persistent disk** + `RADARME_DB_PATH` (or `RADARME_DATA_DIR`) env var for durable production persistence; then **restart the service once** and verify a pre-restart account still signs in.
+3. **Set `RADARME_SESSION_SECRET`** in Render env for restart-surviving sessions.
+4. No merge to `main`, no deploy, and no PR merge without product-owner approval (remRADAR).
+
+## Exact next steps for Manus (integration lead)
+
+1. Check out `vibe/radarme-phase1-dcc42f`; re-run `npm run verify` and `npm run test:e2e` independently — do not trust this document's results.
+2. Review the PR #21 shared-renderer caveat above: decide whether the controller-owned rAF loop (single `requestAnimationFrame` driving the active scene) replaces per-stage loops.
+3. Add refresh/deep-link and Hallway→RADARMusic→physical-return E2E coverage.
+4. Verify mobile on a physical iPhone 13 / low-end Android; record device model + OS.
+5. Reconcile with PR owners (leave PRs #19/#20/#21 open until this branch is accepted, then close with a reference to this branch).
+6. Run the security review (auth, entitlements on /distribution, secret handling) against the integrated branch.
+7. Prepare the release-candidate PR; obtain owner approval before any merge or deploy.

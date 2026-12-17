@@ -135,8 +135,11 @@ test("RegistryRoomStage returns to the declared returnTo on Escape", () => {
   assert.match(registryStageSource, /ROOMS\[room\.returnTo\]/);
 });
 
-test("RadarHubStage handles Escape and offers a visible return control", () => {
-  assert.match(stageSource, /e\.key !== "Escape"/);
+test("RadarHubStage delegates Escape to the shared registry stage and offers a visible return control", () => {
+  // B2: the shared RegistryRoomStage owns Escape-to-return; the wrapper must
+  // not register a second window keydown listener.
+  assert.equal(stageSource.includes('e.key !== "Escape"'), false);
+  assert.equal(stageSource.includes("addEventListener(\"keydown\""), false);
   assert.match(stageSource, /radarhub-return-hallway/);
   assert.match(stageSource, /ROOMS\[room\.returnTo\]/);
 });

@@ -137,8 +137,9 @@ test("RegistryRoomStage returns to the declared returnTo on Escape", () => {
   assert.match(registryStageSource, /ROOMS\[room\.returnTo\]/);
 });
 
-test("DistributionStage handles Escape and offers a visible return control", () => {
-  assert.match(stageSource, /e\.key !== "Escape"/);
+test("DistributionStage delegates Escape to the shared registry stage and offers a visible return control", () => {
+  assert.equal(stageSource.includes('e.key !== "Escape"'), false);
+  assert.equal(stageSource.includes("addEventListener(\"keydown\""), false);
   assert.match(stageSource, /distribution-return-hallway/);
   assert.match(stageSource, /ROOMS\[room\.returnTo\]/);
 });

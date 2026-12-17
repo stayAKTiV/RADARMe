@@ -1,4 +1,3 @@
-import { useEffect } from "react";
 import { useNavigate } from "@tanstack/react-router";
 import { ROOMS } from "@/config/environment/rooms";
 import { RegistryRoomStage } from "./RegistryRoomStage";
@@ -23,23 +22,6 @@ export function DistributionStage() {
   const navigate = useNavigate();
   const returnRoute = ROOMS[room.returnTo]?.route ?? "/";
 
-  useEffect(() => {
-    const onKeyDown = (e: KeyboardEvent) => {
-      if (e.key !== "Escape") return;
-      const target = e.target as HTMLElement | null;
-      if (
-        target?.isContentEditable ||
-        target instanceof HTMLInputElement ||
-        target instanceof HTMLTextAreaElement ||
-        target instanceof HTMLSelectElement
-      )
-        return;
-      e.preventDefault();
-      void navigate({ to: returnRoute });
-    };
-    window.addEventListener("keydown", onKeyDown);
-    return () => window.removeEventListener("keydown", onKeyDown);
-  }, [navigate, returnRoute]);
 
   return (
     <div className="fixed inset-0" data-testid="distribution-gl-stage" data-room-id={room.id}>

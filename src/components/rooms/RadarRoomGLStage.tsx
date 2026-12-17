@@ -3,6 +3,7 @@ import * as THREE from "three";
 import { useNavigate } from "@tanstack/react-router";
 import { ErrorBoundary } from "@/components/ErrorBoundary";
 import { studioAudio } from "@/lib/studioAudio";
+import { useWorldController } from "@/lib/world/WorldControllerContext";
 import { configureSharedRenderer, useSharedWorldRenderer } from "@/lib/world/SharedWorldRenderer";
 
 type RoomPropId = "tv" | "vinyl" | "boombox" | "telephone" | "portrait";
@@ -174,6 +175,7 @@ export function RadarRoomGLStage() {
 function RadarRoomGLCanvas() {
   const mountRef = useRef<HTMLDivElement | null>(null);
   const sharedWorld = useSharedWorldRenderer();
+  const world = useWorldController();
   const navigate = useNavigate();
   const navigateRef = useRef(navigate);
   useEffect(() => {
@@ -489,13 +491,22 @@ function RadarRoomGLCanvas() {
     }
 
     // ---- Entry glide: camera steps in through the door, door shuts behind ----
-    const ENTRY_MS = reducedMotion ? 0 : 2600;
+    // A returning visitor with a saved controller camera re-enters at the pose
+    // they left, so the room does not replay the arrival beat over them.
+    const savedCamera = world.getState().cameras.radarroom ?? null;
+    const ENTRY_MS = savedCamera || reducedMotion ? 0 : 2600;
     const REST_Z = 3.35;
     const START_Z = 10.5;
     const DOOR_OPEN = -1.35;
     let entryT = ENTRY_MS === 0 ? 1 : 0;
     if (entryT >= 1) {
-      camera.position.set(0, 1.62, REST_Z);
+      if (savedCamera) {
+        camera.position.set(savedCamera.position.x, savedCamera.position.y, savedCamera.position.z);
+        camera.fov = savedCamera.fov;
+        camera.updateProjectionMatrix();
+      } else {
+        camera.position.set(0, 1.62, REST_Z);
+      }
       doorPivot.rotation.y = 0;
     } else {
       camera.position.set(0, 1.62, START_Z);
@@ -503,10 +514,10 @@ function RadarRoomGLCanvas() {
     }
     let entryDone = entryT >= 1;
 
-    let yaw = 0;
-    let pitch = 0;
-    let targetYaw = 0;
-    let targetPitch = 0;
+    let yaw = savedCamera?.yaw ?? 0;
+    let pitch = savedCamera?.pitch ?? 0;
+    let targetYaw = yaw;
+    let targetPitch = pitch;
     let dragging = false;
     let downX = 0;
     let downY = 0;
@@ -670,6 +681,14 @@ function RadarRoomGLCanvas() {
     return () => {
       disposed = true;
       cancelAnimationFrame(frameId);
+      if (entryDone) {
+        world.setCamera("radarroom", {
+          yaw,
+          pitch,
+          position: { x: camera.position.x, y: camera.position.y, z: camera.position.z },
+          fov: camera.fov,
+        });
+      }
       domEl.removeEventListener("pointerdown", onPointerDown);
       window.removeEventListener("pointermove", onPointerMove);
       window.removeEventListener("pointerup", onPointerUp);

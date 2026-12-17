@@ -10,6 +10,7 @@ import {
   sceneAnchors,
 } from "./hallwayScene";
 import { ROOMS, ROOM_ORDER } from "./environment/rooms";
+import { GALLERY_ASSET_SHORTFALL, HALLWAY_WALL_IMAGES } from "./hallwayWallArt";
 
 const scene = buildHallwayScene();
 
@@ -194,4 +195,19 @@ test("door openings never overlap", () => {
 test("sceneAnchors returns every door and every frame", () => {
   const anchors = sceneAnchors(scene);
   assert.equal(anchors.length, scene.doors.length + scene.frames.length);
+});
+
+test("every hung frame carries an approved owner asset, and the shortfall is declared", () => {
+  const approved = new Set(HALLWAY_WALL_IMAGES.map((img) => img.src));
+  for (const frame of scene.frames) {
+    assert.ok(approved.has(frame.imageUrl), `${frame.id} hangs an unapproved asset`);
+  }
+  // The brief wants 20 unique assets; 9 exist. The shortfall must stay
+  // declared and honest rather than silently cycling.
+  assert.equal(GALLERY_ASSET_SHORTFALL.approvedAssets, HALLWAY_WALL_IMAGES.length);
+  assert.equal(
+    GALLERY_ASSET_SHORTFALL.requiredUniqueAssets - GALLERY_ASSET_SHORTFALL.approvedAssets,
+    GALLERY_ASSET_SHORTFALL.missingAssets,
+  );
+  assert.ok(GALLERY_ASSET_SHORTFALL.missingAssets > 0, "update the declaration when the owner supplies the missing assets");
 });

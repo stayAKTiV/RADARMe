@@ -23,8 +23,7 @@ export type DbProvider = "supabase" | "d1" | "node";
 export type SupabaseConfig = { url: string; serviceRoleKey: string };
 
 export type ProviderResolution =
-  | { ok: true; provider: DbProvider; supabase?: SupabaseConfig }
-  | { ok: false; error: string };
+  { ok: true; provider: DbProvider; supabase?: SupabaseConfig } | { ok: false; error: string };
 
 export type ProviderEnv = Record<string, unknown>;
 
@@ -44,7 +43,9 @@ function readString(env: ProviderEnv, key: string): string {
 }
 
 export function isProductionEnv(env: ProviderEnv): boolean {
-  return readString(env, "NODE_ENV") === "production" || readString(env, "RADARME_ENV") === "production";
+  return (
+    readString(env, "NODE_ENV") === "production" || readString(env, "RADARME_ENV") === "production"
+  );
 }
 
 export function readSupabaseConfig(env: ProviderEnv): SupabaseConfig | null {
@@ -109,27 +110,37 @@ export function resolveDbProvider(inputs: ProviderInputs): ProviderResolution {
     }
     const configError = validateSupabaseConfig(supabase);
     if (configError) {
-      return { ok: false, error: `[RADARMe] Production Supabase configuration is invalid: ${configError}` };
+      return {
+        ok: false,
+        error: `[RADARMe] Production Supabase configuration is invalid: ${configError}`,
+      };
     }
     return { ok: true, provider: "supabase", supabase: supabase as SupabaseConfig };
   }
 
   if (requested === "supabase") {
     const configError = validateSupabaseConfig(supabase);
-    if (configError) return { ok: false, error: `[RADARMe] Supabase configuration is invalid: ${configError}` };
+    if (configError)
+      return { ok: false, error: `[RADARMe] Supabase configuration is invalid: ${configError}` };
     return { ok: true, provider: "supabase", supabase: supabase as SupabaseConfig };
   }
 
   if (requested === "d1") {
     if (!hasD1Binding) {
-      return { ok: false, error: "[RADARMe] RADARME_DB_PROVIDER=d1 but no D1 `DB` binding is available." };
+      return {
+        ok: false,
+        error: "[RADARMe] RADARME_DB_PROVIDER=d1 but no D1 `DB` binding is available.",
+      };
     }
     return { ok: true, provider: "d1" };
   }
 
   if (requested === "node") {
     if (isWorkersRuntime) {
-      return { ok: false, error: "[RADARMe] RADARME_DB_PROVIDER=node is not available on the Workers runtime." };
+      return {
+        ok: false,
+        error: "[RADARMe] RADARME_DB_PROVIDER=node is not available on the Workers runtime.",
+      };
     }
     return { ok: true, provider: "node" };
   }
@@ -138,7 +149,8 @@ export function resolveDbProvider(inputs: ProviderInputs): ProviderResolution {
   if (hasD1Binding) return { ok: true, provider: "d1" };
   if (supabase) {
     const configError = validateSupabaseConfig(supabase);
-    if (configError) return { ok: false, error: `[RADARMe] Supabase configuration is invalid: ${configError}` };
+    if (configError)
+      return { ok: false, error: `[RADARMe] Supabase configuration is invalid: ${configError}` };
     return { ok: true, provider: "supabase", supabase };
   }
   if (isWorkersRuntime) {

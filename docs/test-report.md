@@ -1,16 +1,16 @@
 # Test Report
 
-**Candidate under review:** `4c6b7543dc578fe3bc6d72c7a5d7b8b0bade5aa0`
+**Candidate under review:** `a0f31296d155a99167ccfaf9466497bbe14784af`
 
 ## Latest GitHub evidence
 
-The latest candidate is the head of PR #23 and the `phase-two-finalization` remote branch. The predecessor `f0b2834` passed build workflow `50139077668`; Guardian workflows `50139081597` (pull request) and `50139063496` (push) failed at the Guardian audit because `docs/guardian-report.md` reproduced the forbidden client-variable pattern as literal prose. The failure was not suppressed or reclassified as a pass. Fresh GitHub workflows for the current candidate are pending.
+The latest candidate is the head of PR #23 and the `phase-two-finalization` remote branch. For exact SHA `a0f3129`, Guardian workflows `50145161450` (pull request) and `50145150356` (push) passed, and Render Node workflow `50145161689` passed. One Render check was intentionally skipped in pull-request context.
 
-The complete local suite was rerun on exact SHA `4c6b7543dc578fe3bc6d72c7a5d7b8b0bade5aa0`: Guardian V3 passed, typecheck passed, lint passed with five pre-existing warnings, migration validation passed, contract tests passed 147/147, both production builds passed, the Node smoke probe returned HTTP 200 with `STAY AKTIV`, and Playwright passed 26/26 across desktop and mobile Chromium emulation.
+The complete local suite was rerun on exact SHA `a0f31296d155a99167ccfaf9466497bbe14784af`: Guardian V3 passed, typecheck passed, lint passed with five pre-existing warnings, migration validation passed, contract tests passed 147/147, both production builds passed, the Node smoke probe returned HTTP 200 with `STAY AKTIV`, and Playwright passed 26/26 across desktop and mobile Chromium emulation.
 
 | Command/evidence | Result |
 |---|---|
-| `npm run guardian:audit` | Required gate; V2 static architecture/security/persistence/migration/docs checks |
+| `npm run guardian:audit` | PASS — V3 static architecture/security/persistence/migration/docs checks |
 | `npm run typecheck` | PASS, zero TypeScript errors |
 | `npm run lint` | PASS, zero errors; five existing Fast Refresh warnings are documented |
 | `npm run test:migrations` | PASS, ordered schema/RLS/index/trigger checks; no DROP/seed |

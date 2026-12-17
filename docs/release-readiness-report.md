@@ -1,6 +1,6 @@
 # Release Readiness Report
 
-**Posture:** `IMPLEMENTED — NOT COMPLETE`; reviewable candidate, not merged or deployed. Candidate `4c6b7543dc578fe3bc6d72c7a5d7b8b0bade5aa0` is on `phase-two-finalization` in PR #23. The predecessor’s build workflow passed and its Guardian workflow failed on the report self-scan. The current candidate passes local verification and awaits fresh GitHub CI.
+**Posture:** `IMPLEMENTED — NOT COMPLETE`; reviewable candidate, not merged or deployed. Candidate `a0f31296d155a99167ccfaf9466497bbe14784af` is on `phase-two-finalization` in PR #23. Exact-SHA Guardian workflows `50145161450` and `50145150356` passed, and Render Node workflow `50145161689` passed.
 
 ## Ready in repository
 

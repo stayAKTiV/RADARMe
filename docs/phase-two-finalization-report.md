@@ -8,7 +8,7 @@
 **Final documentation follow-up:** this report is maintained on the review branch and remains subject to owner review.
 **Release posture:** reviewable release candidate; **not merged and not deployed**.
 
-**Predecessor CI:** Render Node workflow `50139077668` passed for `f0b2834`; Guardian workflows `50139081597` and `50139063496` failed at `npm run guardian:audit` because `docs/guardian-report.md` contained the forbidden client-variable pattern as literal prose. The current candidate has passed the complete local suite; fresh exact-SHA GitHub workflows are pending before acceptance.
+**Latest CI:** For exact SHA `a0f31296d155a99167ccfaf9466497bbe14784af`, Guardian workflows `50145161450` and `50145150356` passed, and Render Node workflow `50145161689` passed. One Render check was intentionally skipped in pull-request context.
 
 ## Executive result
 

@@ -5,7 +5,7 @@
 **Starting main SHA:** `41d131446074fb158df0d680489bf705c11527a3`
 **Final implementation SHA:** `4c6b7543dc578fe3bc6d72c7a5d7b8b0bade5aa0`
 **Status:** PR #23 open and mergeable; NOT merged, NOT deployed. Owner review pending.
-**Latest predecessor CI:** Render Node workflow `50139077668` passed and Guardian workflows `50139081597`/`50139063496` failed on predecessor `f0b2834` because the Guardian report reproduced the forbidden client-variable pattern as literal prose. The current SHA has passed the complete local suite; fresh GitHub workflows are required before acceptance.
+**Latest CI:** For exact SHA `a0f31296d155a99167ccfaf9466497bbe14784af`, Guardian workflows `50145161450`/`50145150356` passed and Render Node workflow `50145161689` passed. One Render check was intentionally skipped in pull-request context.
 
 ---
 

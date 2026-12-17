@@ -85,3 +85,47 @@
 ## Phase Two closure addendum
 
 The authoritative candidate is PR #23 on `phase-two-finalization`. PR #22 is an ancestor of PR #23 and its implementation commits are represented there. Older overlapping PRs remain open for owner disposition. The supported durable test command is `npm run test:contract`; no standalone Vitest command is claimed as passing. The Node JSON store remains single-instance crash-safe but multi-instance last-write-wins; production horizontal scaling requires D1 or a transactional database-backed store. Supabase live connectivity, production migration execution, physical-device testing, and deployment remain `NOT VERIFIED`.
+
+---
+
+## Phase Three integration addendum (2026-12-17)
+
+**Integration branch:** `feat/phase-three-integrated-platform` (off `phase-two-finalization` @ `6893a79`, PR #23 head).
+**Status:** release-candidate stage. NOT merged to `main`, NOT deployed. Owner approval pending.
+
+### What landed on the integration branch
+
+- PR #24 (`9999c50`) → cherry-picked as `6cde41c`: registry-driven RADAR Hub GL stage on `/hub`.
+- PR #25 (`6a39d97`) → cherry-picked as `99bcb18`: registry-driven Distribution Services GL stage on `/distribution` (server session gate preserved; lazy stage after the gate).
+- PR #26 (`47d0396`) → cherry-picked as `1e6e740`: registry-driven MotherLand GL stage on `/motherland`.
+- `825548e`: B2 — duplicate Escape listeners removed from the three stage wrappers (RegistryRoomStage owns Escape-to-return); B6 — `test-results/.last-run.json` untracked and Playwright state ignored.
+- `d51c1af`: B4 — DistributionStage keeps release submission, catalogue, orders and account reachable as real routes; states DSP delivery and RADARKit are not live. Integration report at `docs/PHASE_THREE_INTEGRATION.md`.
+
+### Verification on the integration branch
+
+| Check | Result |
+| --- | --- |
+| `npm ci` | PASS |
+| `npm run typecheck` | PASS |
+| `npm run lint` | PASS (0 errors, 5 pre-existing warnings) |
+| `npm run test:migrations` | PASS (2 ordered migrations) |
+| `npm run test:contract` | PASS — 187/187 |
+| `npm run guardian:audit` | PASS (490 tracked files) |
+| `npm run build` | PASS |
+| `npm run test:e2e` (hub, distribution, motherland) | PASS — 28/28 (desktop + mobile-chromium) |
+
+### Acceptance statuses (Phase Three slice)
+
+| Area | Status |
+| --- | --- |
+| Branch integration | **VERIFIED — PASS** (3 cherry-picks, no conflicts, PR branches untouched) |
+| Shared world (renderer/lifecycle) | **VERIFIED — PASS** (contract + Guardian) |
+| Navigation (hub/distribution/motherland) | **VERIFIED — PASS** (E2E desktop + mobile emulation) |
+| Distribution server-side access | **VERIFIED — PASS** (contract + E2E unauthenticated gate) |
+| Distribution release workflows (B4) | **IMPLEMENTED — NOT VERIFIED** by E2E (contract-tested) |
+| MotherLand environment/route | **VERIFIED — PASS** |
+| Backend transactional slice (Gate C) | **NOT STARTED** in this slice — owned by ICARUS |
+| Database decision document (Gate C) | **NOT STARTED** in this slice — owned by Oxford |
+| Authentication hardening (Gate D) | **NOT STARTED** in this slice — owned by ICARUS |
+| Mobile physical-device validation | **NOT VERIFIED** (browser emulation only) |
+| Deployment | **NOT VERIFIED** — no deploy performed |

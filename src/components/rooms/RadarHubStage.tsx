@@ -22,7 +22,6 @@ export function RadarHubStage() {
   const navigate = useNavigate();
   const returnRoute = ROOMS[room.returnTo]?.route ?? "/";
 
-
   return (
     <div className="fixed inset-0" data-testid="radarhub-gl-stage" data-room-id={room.id}>
       <RegistryRoomStage roomId="radarhub" />

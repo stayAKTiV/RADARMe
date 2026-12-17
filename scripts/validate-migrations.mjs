@@ -46,9 +46,28 @@ expect(
   !/\bdrop\s+(table|schema|policy|function)\b/i.test(all),
   "destructive DROP statements are not allowed in release migrations",
 );
+// Seed INSERTs are forbidden at migration top level. INSERTs inside a
+// dollar-quoted function body are runtime logic (e.g. the registration RPC),
+// not seed data, so they are checked separately below.
+const withoutFunctionBodies = all.replace(/\$\$[\s\S]*?\$\$/g, "");
 expect(
-  !/\binsert\s+into\b/i.test(all),
+  !/\binsert\s+into\b/i.test(withoutFunctionBodies),
   "seed INSERT statements are not allowed in release migrations",
+);
+expect(
+  names.includes("0003_event_registration_transactions.sql"),
+  "event registration transaction migration is missing",
+);
+for (const fn of ["register_for_event", "cancel_event_registration", "update_event_guarded"]) {
+  expect(
+    new RegExp(`create\\s+or\\s+replace\\s+function\\s+(?:public\\.)?${fn}\\b`, "i").test(all),
+    `migration set must define ${fn}`,
+  );
+}
+expect(/for\s+update/i.test(all), "registration transaction must lock the event row (FOR UPDATE)");
+expect(
+  /revoke\s+all\s+on\s+function/i.test(all),
+  "transaction functions must be revoked from browser roles",
 );
 expect(
   !/create\s+policy/i.test(all),

@@ -40,6 +40,12 @@ const RadarHubStage = lazy(() =>
   import("@/components/rooms/RadarHubStage").then((m) => ({ default: m.RadarHubStage })),
 );
 
+// The MotherLand GL stage (Room 06) follows the same pattern: fetched only on
+// the exact /motherland route; /motherland/* subroutes stay DOM pages.
+const MotherLandStage = lazy(() =>
+  import("@/components/rooms/MotherLandStage").then((m) => ({ default: m.MotherLandStage })),
+);
+
 /**
  * Icon keys from the feature registry → lucide components. A feature names an
  * icon; this map is the only place the two vocabularies meet.
@@ -90,13 +96,15 @@ function StudioAppFrame({ children }: { children: ReactNode }) {
   // Phase Three: the RADAR Hub room is a registry-driven GL stage mounted on
   // the exact /hub route. /hub/* subroutes stay DOM application pages.
   const isRadarHubRoom = pathname === "/hub";
+  const isMotherLandRoom = pathname === "/motherland";
   const isFullBleedRoute =
     isHallwayHome ||
     pathname === "/remradar" ||
     pathname === "/radarmusic" ||
     pathname === "/media" ||
     pathname === "/market" ||
-    isRadarHubRoom;
+    isRadarHubRoom ||
+    isMotherLandRoom;
   const isDaylight = theme === "light";
 
   useEffect(() => {
@@ -189,6 +197,10 @@ function StudioAppFrame({ children }: { children: ReactNode }) {
         {isRadarHubRoom ? (
           <Suspense fallback={null}>
             <RadarHubStage />
+          </Suspense>
+        ) : isMotherLandRoom ? (
+          <Suspense fallback={null}>
+            <MotherLandStage />
           </Suspense>
         ) : isFullBleedRoute ? (
           children

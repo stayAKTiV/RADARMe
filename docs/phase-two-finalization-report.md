@@ -1,12 +1,14 @@
 # RADARMe Phase Two Finalization Report
 
 **Date:** 2026-12-17
-**Finalization branch:** `review/phase-two-finalization`
+**Finalization branch:** `phase-two-finalization`
 **Starting `main` SHA:** `41d131446074fb158df0d680489bf705c11527a3`
 **PR #22 relationship:** PR #22 is an ancestor of PR #23; its implementation is represented in the consolidated candidate.
-**Current candidate SHA:** `b48cd2319ce25ef237b609854e5c75fcb1cf0cf6`
+**Current candidate SHA:** `f0b2834d935415bef211e37ac6bd72690ce60886`
 **Final documentation follow-up:** this report is maintained on the review branch and remains subject to owner review.
 **Release posture:** reviewable release candidate; **not merged and not deployed**.
+
+**Latest CI at this candidate:** Render Node workflow `50139077668` passed. Guardian workflows `50139081597` and `50139063496` failed at `npm run guardian:audit` because `docs/guardian-report.md` contained the forbidden client-variable pattern as literal prose. Guardian V3 repair is required before acceptance.
 
 ## Executive result
 
@@ -51,7 +53,7 @@ Statuses use the repository vocabulary: `VERIFIED — PASS`, `IMPLEMENTED — NO
 
 ## Exact verification evidence
 
-The current review candidate is `b48cd2319ce25ef237b609854e5c75fcb1cf0cf6`. The supported contract runner is `npm run test:contract`; the earlier unsupported standalone Vitest invocation is not a pass claim.
+The current review candidate is `f0b2834d935415bef211e37ac6bd72690ce60886`. The supported contract runner is `npm run test:contract`; the earlier unsupported standalone Vitest invocation is not a pass claim.
 
 | Command                                                                   | Result                                                                                                                                                                                                                           |
 | ------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |

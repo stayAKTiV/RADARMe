@@ -1,6 +1,6 @@
 # Release Readiness Report
 
-**Posture:** `IMPLEMENTED — NOT COMPLETE`; reviewable candidate, not merged or deployed.
+**Posture:** `IMPLEMENTED — NOT COMPLETE`; reviewable candidate, not merged or deployed. Candidate `f0b2834d935415bef211e37ac6bd72690ce60886` is on `phase-two-finalization` in PR #23. The exact-SHA build workflow passed; the exact-SHA Guardian workflow failed on the report self-scan and is being repaired.
 
 ## Ready in repository
 

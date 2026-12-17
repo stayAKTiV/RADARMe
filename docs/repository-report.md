@@ -1,6 +1,6 @@
 # Repository Report
 
-**Candidate:** `b48cd2319ce25ef237b609854e5c75fcb1cf0cf6` on `review/phase-two-finalization`
+**Candidate:** `f0b2834d935415bef211e37ac6bd72690ce60886` on `phase-two-finalization`
 **Base:** `origin/main` `41d131446074fb158df0d680489bf705c11527a3`
 **PR:** #23, open and mergeable; no merge, deployment, secret, permission, or production-data change performed.
 
@@ -16,7 +16,7 @@ PR #23 is the authoritative Phase Two candidate. PR #22 and older overlapping PR
 
 ## Safe implementation in this closure
 
-This closure adds deterministic migration validation, expands Guardian V2 source-pattern checks, reconciles state/deployment/security documentation, and creates formal reports/specification. It does not implement event registration, change credentials, run migrations, or redesign the experience.
+This closure adds deterministic migration validation, repairs Guardian V3’s documentation self-scan failure, reconciles state/deployment/security documentation, and creates formal reports/specification. It does not implement event registration, change credentials, run migrations, or redesign the experience.
 
 ## Owner gate
 

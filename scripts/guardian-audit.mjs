@@ -92,7 +92,7 @@ requireFile(
 requireFile(
   "DEVELOPMENT_STATE.md",
   (content) =>
-    content.includes("review/phase-two-finalization") &&
+    content.includes("phase-two-finalization") &&
     content.includes("147/147") &&
     content.includes("test:migrations") &&
     content.includes("PR #23"),
@@ -101,7 +101,7 @@ requireFile(
 requireFile(
   "docs/GUARDIAN_AGENT.md",
   (content) =>
-    content.includes("Guardian V2") &&
+    content.includes("Guardian V3") &&
     content.includes("source-pattern") &&
     content.includes("runtime"),
   "Guardian documentation must distinguish source-pattern checks from runtime/integration evidence",
@@ -176,7 +176,7 @@ if (failures.length > 0) {
   process.exit(1);
 }
 
-console.log(`RADARMe Guardian V2 audit passed: ${trackedFiles.length} tracked files checked.`);
+console.log(`RADARMe Guardian V3 audit passed: ${trackedFiles.length} tracked files checked.`);
 console.log(
   "Invariants: server-only secrets, shared renderer ownership, signed sessions, durable-store safeguards, migration safety, and verification gates.",
 );

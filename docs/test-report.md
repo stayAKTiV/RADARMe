@@ -1,6 +1,10 @@
 # Test Report
 
-**Candidate under review:** `b48cd2319ce25ef237b609854e5c75fcb1cf0cf6`
+**Candidate under review:** `f0b2834d935415bef211e37ac6bd72690ce60886`
+
+## Latest GitHub evidence
+
+The latest candidate is the head of PR #23 and the `phase-two-finalization` remote branch. Build workflow `50139077668` passed for this exact SHA. Guardian workflows `50139081597` (pull request) and `50139063496` (push) failed at the Guardian audit because `docs/guardian-report.md` reproduced the forbidden client-variable pattern as literal prose. This is the V3 repair target; the failure was not suppressed or reclassified as a pass.
 
 | Command/evidence | Result |
 |---|---|

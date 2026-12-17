@@ -1,10 +1,11 @@
 # RADARMe — Development State
 
 **Last updated:** 2026-12-17 — Phase Two closure audit
-**Implementation branch:** `review/phase-two-finalization`
+**Implementation branch:** `phase-two-finalization`
 **Starting main SHA:** `41d131446074fb158df0d680489bf705c11527a3`
-**Final implementation SHA:** `b48cd2319ce25ef237b609854e5c75fcb1cf0cf6`
+**Final implementation SHA:** `f0b2834d935415bef211e37ac6bd72690ce60886`
 **Status:** PR #23 open and mergeable; NOT merged, NOT deployed. Owner review pending.
+**Latest CI:** Render Node workflow `50139077668` passed for this SHA. Guardian workflows `50139081597` and `50139063496` failed because the Guardian report reproduced the forbidden client-variable pattern as literal prose. The V3 documentation repair is in progress; closure is not accepted until the exact-SHA Guardian run passes.
 
 ---
 
@@ -73,7 +74,7 @@
 
 ## Exact next steps for Manus (integration lead)
 
-1. Re-run the current release gates on `review/phase-two-finalization` independently — do not trust this document's results.
+1. Re-run the current release gates on `phase-two-finalization` independently — do not trust this document's results.
 2. Review the PR #21 shared-renderer caveat above: decide whether the controller-owned rAF loop (single `requestAnimationFrame` driving the active scene) replaces per-stage loops.
 3. Add refresh/deep-link and Hallway→RADARMusic→physical-return E2E coverage.
 4. Verify mobile on a physical iPhone 13 / low-end Android; record device model + OS.
@@ -83,4 +84,4 @@
 
 ## Phase Two closure addendum
 
-The authoritative candidate is PR #23 on `review/phase-two-finalization`. PR #22 is an ancestor of PR #23 and its implementation commits are represented there. Older overlapping PRs remain open for owner disposition. The supported durable test command is `npm run test:contract`; no standalone Vitest command is claimed as passing. The Node JSON store remains single-instance crash-safe but multi-instance last-write-wins; production horizontal scaling requires D1 or a transactional database-backed store. Supabase live connectivity, production migration execution, physical-device testing, and deployment remain `NOT VERIFIED`.
+The authoritative candidate is PR #23 on `phase-two-finalization`. PR #22 is an ancestor of PR #23 and its implementation commits are represented there. Older overlapping PRs remain open for owner disposition. The supported durable test command is `npm run test:contract`; no standalone Vitest command is claimed as passing. The Node JSON store remains single-instance crash-safe but multi-instance last-write-wins; production horizontal scaling requires D1 or a transactional database-backed store. Supabase live connectivity, production migration execution, physical-device testing, and deployment remain `NOT VERIFIED`.

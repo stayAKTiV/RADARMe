@@ -153,22 +153,27 @@ async function startLocalPostgrest() {
     const target = req.url?.startsWith("/rest/v1/")
       ? `${upstream}${req.url.slice("/rest/v1".length)}`
       : `${upstream}${req.url}`;
-    const headers = { ...req.headers, host: `127.0.0.1:${port}` };
-    const forward = fetch(target, {
-      method: req.method,
-      headers,
-      body: ["GET", "HEAD"].includes(req.method ?? "GET") ? undefined : req,
-      duplex: "half",
-    })
-      .then(async (response) => {
-        res.writeHead(response.status, Object.fromEntries(response.headers.entries()));
-        res.end(Buffer.from(await response.arrayBuffer()));
+    const chunks = [];
+    req.on("data", (chunk) => chunks.push(chunk));
+    req.on("end", () => {
+      const body = Buffer.concat(chunks);
+      const headers = { ...req.headers, host: `127.0.0.1:${port}` };
+      delete headers["content-length"];
+      if (body.length > 0) headers["content-length"] = String(body.length);
+      fetch(target, {
+        method: req.method,
+        headers,
+        body: ["GET", "HEAD"].includes(req.method ?? "GET") || body.length === 0 ? undefined : body,
       })
-      .catch((error) => {
-        res.writeHead(502);
-        res.end(String(error));
-      });
-    void forward;
+        .then(async (response) => {
+          res.writeHead(response.status, Object.fromEntries(response.headers.entries()));
+          res.end(Buffer.from(await response.arrayBuffer()));
+        })
+        .catch((error) => {
+          res.writeHead(502);
+          res.end(String(error));
+        });
+    });
   });
   await new Promise((resolve) => proxy.listen(proxyPort, "127.0.0.1", resolve));
   proxyServer = proxy;

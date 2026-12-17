@@ -5,7 +5,19 @@
 **Branch:** `feat/phase-three-backend-events` (on top of `feat/phase-three-integrated-platform`)
 **Baseline:** Phase Two candidate `6893a797730e4448e8a0b408cc72d27e5ea0c0da` (PR #23)
 **Date:** 2026-12-17
+**Pull request:** #27 — https://github.com/stayAKTiV/RADARMe/pull/27 (base `feat/phase-three-integrated-platform`)
+**Tested commit SHA:** `ffdc5f6b2fd77c0937d1f9d331fe262cd7a89e1f`
 **Status:** implementation complete; local PostgreSQL 15 rehearsal passed; hosted Supabase staging rehearsal **not executed** (no credentials in the sandbox).
+
+### PR state at time of writing (GitHub API)
+
+| PR | Branch | State |
+| --- | --- | --- |
+| #23 | `phase-two-finalization` @ `6893a79` | open (Phase Two candidate) |
+| #24 | `feat/phase-three-radar-hub-gl` | open |
+| #25 | `feat/phase-three-distribution-gl` | open |
+| #26 | `feat/phase-three-motherland-gl` | open |
+| #27 | `feat/phase-three-backend-events` | open (this slice) |
 
 ---
 

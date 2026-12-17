@@ -70,7 +70,6 @@ function serverEnv(): Record<string, unknown> {
   return { ...process.env, ...fromGlobal };
 }
 
-
 /** Dev/CLI-only: the Node store, loaded lazily. Never bundled for Workers. */
 async function loadNodeStore(): Promise<UserStore> {
   if (!nodeStorePromise) {

@@ -40,7 +40,9 @@ const mode = flag("--apply")
   : flag("--rollback-rehearsal")
     ? "rollback-rehearsal"
     : "dry-run";
-const dataDir = resolve(option("--data-dir", process.env.RADARME_DATA_DIR || join(process.cwd(), ".data")));
+const dataDir = resolve(
+  option("--data-dir", process.env.RADARME_DATA_DIR || join(process.cwd(), ".data")),
+);
 const reportPath = resolve(option("--report", "migration-report.json"));
 const databaseUrl = process.env.RADARME_STAGING_DATABASE_URL?.trim();
 const baseArgs = databaseUrl ? [databaseUrl] : [];
@@ -114,7 +116,13 @@ for (const raw of usersRaw) {
     continue;
   }
   if (seenEmails.has(email)) {
-    report.conflicts.push({ kind: "user", id, field: "email", value: email, otherId: seenEmails.get(email) });
+    report.conflicts.push({
+      kind: "user",
+      id,
+      field: "email",
+      value: email,
+      otherId: seenEmails.get(email),
+    });
     reject("user", id, "duplicate email (normalised)");
     continue;
   }
@@ -124,16 +132,36 @@ for (const raw of usersRaw) {
     continue;
   }
   const role = raw.role === "admin" ? "admin" : "artist";
-  const displayName = typeof raw.display_name === "string" && raw.display_name.trim() ? raw.display_name.trim() : email;
-  let username = typeof raw.username === "string" && raw.username.trim() ? raw.username.trim().toLowerCase() : null;
+  const displayName =
+    typeof raw.display_name === "string" && raw.display_name.trim()
+      ? raw.display_name.trim()
+      : email;
+  let username =
+    typeof raw.username === "string" && raw.username.trim()
+      ? raw.username.trim().toLowerCase()
+      : null;
   if (username && !USERNAME_RE.test(username)) {
-    report.warnings.push({ kind: "user", id, message: `username "${username}" is not valid; imported as null` });
+    report.warnings.push({
+      kind: "user",
+      id,
+      message: `username "${username}" is not valid; imported as null`,
+    });
     username = null;
   }
   if (username) {
     if (seenUsernames.has(username)) {
-      report.conflicts.push({ kind: "user", id, field: "username", value: username, otherId: seenUsernames.get(username) });
-      report.warnings.push({ kind: "user", id, message: `duplicate username "${username}"; imported as null` });
+      report.conflicts.push({
+        kind: "user",
+        id,
+        field: "username",
+        value: username,
+        otherId: seenUsernames.get(username),
+      });
+      report.warnings.push({
+        kind: "user",
+        id,
+        message: `duplicate username "${username}"; imported as null`,
+      });
       username = null;
     } else {
       seenUsernames.set(username, id);
@@ -146,7 +174,8 @@ for (const raw of usersRaw) {
   } catch {
     genres = [];
   }
-  const toIso = (value) => (typeof value === "number" && Number.isFinite(value) ? new Date(value).toISOString() : null);
+  const toIso = (value) =>
+    typeof value === "number" && Number.isFinite(value) ? new Date(value).toISOString() : null;
   const createdAt = toIso(raw.created_at) ?? new Date().toISOString();
   const updatedAt = toIso(raw.updated_at) ?? createdAt;
 
@@ -209,17 +238,25 @@ for (const raw of eventsList) {
     continue;
   }
   const status = STATUSES.has(raw.status) ? raw.status : "draft";
-  const createdBy = typeof raw.created_by === "string" && UUID_RE.test(raw.created_by) ? raw.created_by : null;
+  const createdBy =
+    typeof raw.created_by === "string" && UUID_RE.test(raw.created_by) ? raw.created_by : null;
   if (createdBy && !seenUserIds.has(createdBy)) {
-    report.warnings.push({ kind: "event", id, message: `created_by ${createdBy} is not in the user source; imported as null` });
+    report.warnings.push({
+      kind: "event",
+      id,
+      message: `created_by ${createdBy} is not in the user source; imported as null`,
+    });
   }
-  const venueName = typeof raw.venue_name === "string" && raw.venue_name.trim() ? raw.venue_name.trim() : null;
-  const onlineUrl = typeof raw.online_url === "string" && raw.online_url.trim() ? raw.online_url.trim() : null;
+  const venueName =
+    typeof raw.venue_name === "string" && raw.venue_name.trim() ? raw.venue_name.trim() : null;
+  const onlineUrl =
+    typeof raw.online_url === "string" && raw.online_url.trim() ? raw.online_url.trim() : null;
   if (!venueName && !onlineUrl) {
     reject("event", id, "neither venue_name nor online_url is set");
     continue;
   }
-  const iso = (value) => (typeof value === "number" && Number.isFinite(value) ? new Date(value).toISOString() : null);
+  const iso = (value) =>
+    typeof value === "number" && Number.isFinite(value) ? new Date(value).toISOString() : null;
 
   seenEventIds.add(id);
   seenSlugs.add(slug);
@@ -232,7 +269,10 @@ for (const raw of eventsList) {
     ends_at: new Date(endsAt).toISOString(),
     timezone: typeof raw.timezone === "string" && raw.timezone.trim() ? raw.timezone.trim() : "UTC",
     venue_name: venueName,
-    venue_address: typeof raw.venue_address === "string" && raw.venue_address.trim() ? raw.venue_address.trim() : null,
+    venue_address:
+      typeof raw.venue_address === "string" && raw.venue_address.trim()
+        ? raw.venue_address.trim()
+        : null,
     online_url: onlineUrl,
     capacity,
     registration_opens_at: iso(raw.registration_opens_at),
@@ -287,14 +327,21 @@ for (const raw of registrationsList) {
   const key = `${eventId}:${userId}`;
   if (status === "registered") {
     if (activeByEventUser.has(key)) {
-      report.conflicts.push({ kind: "registration", id, field: "active", value: key, otherId: activeByEventUser.get(key) });
+      report.conflicts.push({
+        kind: "registration",
+        id,
+        field: "active",
+        value: key,
+        otherId: activeByEventUser.get(key),
+      });
       reject("registration", id, "duplicate active registration for the same user and event");
       continue;
     }
     activeByEventUser.set(key, id);
     activeCountByEvent.set(eventId, (activeCountByEvent.get(eventId) ?? 0) + 1);
   }
-  const iso = (value) => (typeof value === "number" && Number.isFinite(value) ? new Date(value).toISOString() : null);
+  const iso = (value) =>
+    typeof value === "number" && Number.isFinite(value) ? new Date(value).toISOString() : null;
   const createdAt = iso(raw.created_at) ?? new Date().toISOString();
   const cancelledAt = status === "cancelled" ? (iso(raw.cancelled_at) ?? createdAt) : null;
 
@@ -377,7 +424,9 @@ if (mode === "dry-run") {
       reason: `refused: ${report.rejected.length} rejected record(s) must be resolved before apply`,
     };
     await writeFile(reportPath, JSON.stringify(report, null, 2), "utf8");
-    console.error(`Refusing to apply: ${report.rejected.length} rejected record(s). No database writes were made.`);
+    console.error(
+      `Refusing to apply: ${report.rejected.length} rejected record(s). No database writes were made.`,
+    );
     console.error(`Report: ${reportPath}`);
     process.exit(1);
   }
@@ -424,8 +473,14 @@ if (mode === "dry-run") {
 
 await writeFile(reportPath, JSON.stringify(report, null, 2), "utf8");
 
-console.log(`Migration ${mode}: source users=${report.source.users} events=${report.source.events} registrations=${report.source.registrations}`);
-console.log(`Accepted: users=${report.accepted.users} events=${report.accepted.events} registrations=${report.accepted.registrations}`);
-console.log(`Rejected: ${report.rejected.length}  Conflicts: ${report.conflicts.length}  Warnings: ${report.warnings.length}`);
+console.log(
+  `Migration ${mode}: source users=${report.source.users} events=${report.source.events} registrations=${report.source.registrations}`,
+);
+console.log(
+  `Accepted: users=${report.accepted.users} events=${report.accepted.events} registrations=${report.accepted.registrations}`,
+);
+console.log(
+  `Rejected: ${report.rejected.length}  Conflicts: ${report.conflicts.length}  Warnings: ${report.warnings.length}`,
+);
 if (report.verification) console.log(`Verification: ${JSON.stringify(report.verification)}`);
 console.log(`Report: ${reportPath}`);

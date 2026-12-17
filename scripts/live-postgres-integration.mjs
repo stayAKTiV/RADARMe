@@ -91,7 +91,17 @@ async function seedUsers(count) {
   );
 }
 
-async function seedEvent({ id, slug, capacity, status = "published", opens = null, closes = null, starts = "now() + interval '1 day'", ends = "now() + interval '2 days'", createdBy = uuid(1) }) {
+async function seedEvent({
+  id,
+  slug,
+  capacity,
+  status = "published",
+  opens = null,
+  closes = null,
+  starts = "now() + interval '1 day'",
+  ends = "now() + interval '2 days'",
+  createdBy = uuid(1),
+}) {
   await psql(`
     insert into public.events
       (id, slug, title, description, starts_at, ends_at, timezone, venue_name, capacity,
@@ -136,7 +146,10 @@ check(policies === 0, `no browser RLS policies (${policies})`);
 const partial = await psql(
   "select indexdef from pg_indexes where indexname='event_registrations_active_user_event_uidx';",
 );
-check(/WHERE \(status = 'registered'::text\)/.test(partial), "partial unique registration index present");
+check(
+  /WHERE \(status = 'registered'::text\)/.test(partial),
+  "partial unique registration index present",
+);
 
 const fns = await psql(
   "select string_agg(proname || ':' || prosecdef, ',' order by proname) from pg_proc where proname in ('register_for_event','cancel_event_registration','update_event_guarded');",
@@ -171,7 +184,9 @@ for (const role of ["anon", "authenticated"]) {
 }
 let serviceAllowed = true;
 try {
-  await psql(`set role service_role; select public.register_for_event('${uuid(1)}', '${uuid(2)}');`);
+  await psql(
+    `set role service_role; select public.register_for_event('${uuid(1)}', '${uuid(2)}');`,
+  );
 } catch (error) {
   serviceAllowed = false;
   console.error(String(error));
@@ -202,7 +217,10 @@ const E1 = uuid(1001);
 await seedEvent({ id: E1, slug: "scenario-one", capacity: 3 });
 
 const r1 = await register(E1, uuid(1));
-check(r1.ok === true && r1.registeredCount === 1 && r1.remaining === 2, "1. successful registration returns committed count");
+check(
+  r1.ok === true && r1.registeredCount === 1 && r1.remaining === 2,
+  "1. successful registration returns committed count",
+);
 
 const r2 = await register(E1, uuid(1));
 check(r2.ok === false && r2.reason === "already-registered", "2. duplicate registration rejected");
@@ -210,26 +228,48 @@ check(r2.ok === false && r2.reason === "already-registered", "2. duplicate regis
 await register(E1, uuid(2));
 await register(E1, uuid(3));
 const r3 = await register(E1, uuid(4));
-check(r3.ok === false && r3.reason === "capacity-full", "3. registration after capacity exhausted rejected");
+check(
+  r3.ok === false && r3.reason === "capacity-full",
+  "3. registration after capacity exhausted rejected",
+);
 check((await activeCount(E1)) === 3, "   active count is exactly capacity (3)");
 
 const E2 = uuid(1002);
-await seedEvent({ id: E2, slug: "scenario-window", capacity: 5, opens: "now() + interval '1 hour'" });
+await seedEvent({
+  id: E2,
+  slug: "scenario-window",
+  capacity: 5,
+  opens: "now() + interval '1 hour'",
+});
 const r4 = await register(E2, uuid(1));
-check(r4.ok === false && r4.reason === "not-open", "4. registration before opening window rejected");
+check(
+  r4.ok === false && r4.reason === "not-open",
+  "4. registration before opening window rejected",
+);
 
 const E3 = uuid(1003);
-await seedEvent({ id: E3, slug: "scenario-closed", capacity: 5, closes: "now() - interval '1 hour'" });
+await seedEvent({
+  id: E3,
+  slug: "scenario-closed",
+  capacity: 5,
+  closes: "now() - interval '1 hour'",
+});
 const r5 = await register(E3, uuid(1));
 check(r5.ok === false && r5.reason === "closed", "5. registration after closing rejected");
 
 const E4 = uuid(1004);
 await seedEvent({ id: E4, slug: "scenario-draft", capacity: 5, status: "draft" });
 const r6 = await register(E4, uuid(1));
-check(r6.ok === false && r6.reason === "not-open", "6. registration for unpublished event rejected");
+check(
+  r6.ok === false && r6.reason === "not-open",
+  "6. registration for unpublished event rejected",
+);
 
 const c1 = await cancel(E1, uuid(1));
-check(c1.ok === true && c1.registeredCount === 2 && c1.remaining === 1, "7. cancellation succeeds and frees a seat");
+check(
+  c1.ok === true && c1.registeredCount === 2 && c1.remaining === 1,
+  "7. cancellation succeeds and frees a seat",
+);
 
 const r7 = await register(E1, uuid(1));
 check(r7.ok === true && r7.registeredCount === 3, "8. re-registration after cancellation succeeds");
@@ -246,11 +286,17 @@ for (let i = 1; i <= 4; i += 1) await register(E5, uuid(i));
 const shrink = await json(
   `select public.update_event_guarded('${E5}', '${uuid(1)}', false, '{"capacity":2}'::jsonb);`,
 );
-check(shrink.ok === false && shrink.reason === "invalid-input" && shrink.field === "capacity", "9. capacity cannot be reduced below active registrations");
+check(
+  shrink.ok === false && shrink.reason === "invalid-input" && shrink.field === "capacity",
+  "9. capacity cannot be reduced below active registrations",
+);
 const shrinkOk = await json(
   `select public.update_event_guarded('${E5}', '${uuid(1)}', false, '{"capacity":4}'::jsonb);`,
 );
-check(shrinkOk.ok === true && shrinkOk.event.capacity === 4, "   capacity equal to active count is allowed");
+check(
+  shrinkOk.ok === true && shrinkOk.event.capacity === 4,
+  "   capacity equal to active count is allowed",
+);
 
 // Ownership / admin
 const notOwner = await json(
@@ -278,7 +324,10 @@ const other = results.filter((r) => r.ok === false && r.reason !== "capacity-ful
 
 check(successes.length === 10, `exactly 10 of 50 succeeded (got ${successes.length})`);
 check(full.length === 40, `40 rejected as capacity-full (got ${full.length})`);
-check(other.length === 0, `no unexpected failure reasons (got ${JSON.stringify(other.map((r) => r.reason))})`);
+check(
+  other.length === 0,
+  `no unexpected failure reasons (got ${JSON.stringify(other.map((r) => r.reason))})`,
+);
 
 const active = await activeCount(E6);
 check(active === 10, `committed active registrations = 10 (got ${active})`);

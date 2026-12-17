@@ -35,7 +35,7 @@ import type {
 export type { ProfilePatch, PublicUser };
 
 import { createD1Store, type D1DatabaseLike } from "./users.store";
-import { resolveDbProvider } from "./db.provider";
+import { readSupabaseConfig, resolveDbProvider } from "./db.provider";
 
 let cachedStore: UserStore | undefined;
 let nodeStorePromise: Promise<UserStore> | undefined;
@@ -70,6 +70,10 @@ function serverEnv(): Record<string, unknown> {
   return { ...process.env, ...fromGlobal };
 }
 
+/** Server-only Supabase configuration, read from the process/Workers env. */
+function getSupabaseConfig() {
+  return readSupabaseConfig(serverEnv());
+}
 
 /** Dev/CLI-only: the Node store, loaded lazily. Never bundled for Workers. */
 async function loadNodeStore(): Promise<UserStore> {

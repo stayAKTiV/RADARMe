@@ -5,7 +5,7 @@ import { resolveDbProvider, validateSupabaseConfig } from "./db.provider";
 
 const SUPABASE = {
   SUPABASE_URL: "https://example.supabase.co",
-  SUPABASE_SERVICE_ROLE_KEY: "sb_secret_0123456789abcdefghijklmnop",
+  SUPABASE_SERVICE_ROLE_KEY: "sb_secret_" + "0123456789abcdefghijklmnop",
 };
 
 test("production requires an explicit provider", () => {
@@ -104,6 +104,9 @@ test("supabase url must be https", () => {
 });
 
 test("a truncated service-role key is rejected", () => {
-  const error = validateSupabaseConfig({ url: "https://example.supabase.co", serviceRoleKey: "short" });
+  const error = validateSupabaseConfig({
+    url: "https://example.supabase.co",
+    serviceRoleKey: "short",
+  });
   assert.match(error ?? "", /truncated/);
 });

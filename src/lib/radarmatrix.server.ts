@@ -112,14 +112,18 @@ export async function queryRadarMatrix(input: string): Promise<RadarMatrixQueryR
   if (!configuredBaseUrl()) return { connected: false, error: "not-configured" };
 
   try {
-    const contextPayload = await getJson("/api/workspace");
+    // Run both upstream calls concurrently: sequential awaits doubled the
+    // wall-clock time the Worker spent waiting on RADARMatrix.
+    const [contextPayload, routePayload] = await Promise.all([
+      getJson("/api/workspace"),
+      postJson("/api/task-routing/plan", {
+        goal: input,
+        category: "auto",
+      }),
+    ]);
     if (!contextPayload) return { connected: false, error: "unavailable" };
 
     const context = contextFromResponse(contextPayload);
-    const routePayload = await postJson("/api/task-routing/plan", {
-      goal: input,
-      category: "auto",
-    });
 
     return {
       connected: context.connected,

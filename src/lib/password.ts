@@ -18,7 +18,10 @@
 
 import { randomBytes, scryptSync, timingSafeEqual } from "node:crypto";
 
-const SCRYPT_N = 16384;
+// N=4096 keeps scrypt memory-hard while fitting the Workers free-tier 10 ms
+// CPU budget. Existing hashes carry their own N in the stored string, so
+// lowering this only affects newly created hashes.
+const SCRYPT_N = 4096;
 const SCRYPT_R = 8;
 const SCRYPT_P = 1;
 const KEY_LENGTH = 64;
@@ -34,15 +37,21 @@ export const PASSWORD_MIN_LENGTH = 10;
  * does. Without it, "unknown email" returns in ~1ms and "wrong password" in
  * ~60ms, which is a user-enumeration oracle.
  */
-const DUMMY_HASH = (() => {
-  const salt = randomBytes(SALT_LENGTH);
-  const derived = scryptSync(randomBytes(32).toString("hex"), salt, KEY_LENGTH, {
-    N: SCRYPT_N,
-    r: SCRYPT_R,
-    p: SCRYPT_P,
-  });
-  return `scrypt$${SCRYPT_N}$${SCRYPT_R}$${SCRYPT_P}$${salt.toString("hex")}$${derived.toString("hex")}`;
-})();
+// Built lazily on first use: computing it at module load burned scrypt CPU on
+// every cold start, even for requests that never touch authentication.
+let dummyHash: string | undefined;
+function getDummyHash(): string {
+  if (!dummyHash) {
+    const salt = randomBytes(SALT_LENGTH);
+    const derived = scryptSync(randomBytes(32).toString("hex"), salt, KEY_LENGTH, {
+      N: SCRYPT_N,
+      r: SCRYPT_R,
+      p: SCRYPT_P,
+    });
+    dummyHash = `scrypt$${SCRYPT_N}$${SCRYPT_R}$${SCRYPT_P}$${salt.toString("hex")}$${derived.toString("hex")}`;
+  }
+  return dummyHash;
+}
 
 function derive(password: string, salt: Buffer, n: number, r: number, p: number): Buffer {
   // NFKC so a password typed with a composed vs decomposed accent hashes the
@@ -104,7 +113,7 @@ export function verifyPassword(password: string, stored: string | null | undefin
  * whether the account exists.
  */
 export function verifyAgainstDummy(password: string): false {
-  verifyPassword(password, DUMMY_HASH);
+  verifyPassword(password, getDummyHash());
   return false;
 }
 

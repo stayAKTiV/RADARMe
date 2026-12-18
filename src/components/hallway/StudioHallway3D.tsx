@@ -273,6 +273,16 @@ export const StudioHallway3D = forwardRef<StudioHallwayHandle, StudioHallway3DPr
       track(envTarget);
 
       const maxAniso = renderer.capabilities.getMaxAnisotropy();
+      const deviceMemory =
+        typeof navigator !== "undefined"
+          ? (navigator as Navigator & { deviceMemory?: number }).deviceMemory
+          : undefined;
+      const hardwareConcurrency =
+        typeof navigator !== "undefined" ? navigator.hardwareConcurrency : undefined;
+      const isLowEndDevice =
+        isSoftwareGl ||
+        (deviceMemory !== undefined && deviceMemory <= 4) ||
+        (hardwareConcurrency !== undefined && hardwareConcurrency <= 4);
 
       /* ------------------------------------------------------------ */
       /* Time of day & Initial Theme Resolution                        */
@@ -1004,6 +1014,91 @@ export const StudioHallway3D = forwardRef<StudioHallwayHandle, StudioHallway3DPr
       const backGalleryRadius = HALLWAY_R_INNER + 0.16;
       const backGalleryY = 2.12;
       const backGalleryTextureAspect = backGalleryArtW / backGalleryArtH;
+      const galleryTextureAniso = Math.min(maxAniso, isLowEndDevice ? 2 : 8);
+      const initialGalleryAngle = initialAngle ?? scene3d.entryAngle + 0.35;
+      const galleryTextures = new Set<THREE.Texture>();
+      let galleryLastCenter = Number.NaN;
+
+      type GalleryEntry = {
+        src: string;
+        angle: number;
+        art: THREE.Mesh<THREE.PlaneGeometry, THREE.MeshStandardMaterial>;
+        texture: THREE.Texture | null;
+        loading: boolean;
+      };
+      const galleryEntries: GalleryEntry[] = [];
+
+      track({
+        dispose: () => {
+          for (const texture of galleryTextures) texture.dispose();
+          galleryTextures.clear();
+        },
+      });
+
+      const loadGalleryTexture = (entry: GalleryEntry) => {
+        if (entry.texture || entry.loading) return;
+        entry.loading = true;
+        const texture = texLoader.load(
+          entry.src,
+          (loaded) => {
+            if (entry.texture !== texture) {
+              texture.dispose();
+              return;
+            }
+            applyCoverFit(loaded, backGalleryTextureAspect);
+            entry.loading = false;
+            entry.art.material.needsUpdate = true;
+            requestRender();
+          },
+          undefined,
+          () => {
+            if (entry.texture === texture) {
+              entry.texture = null;
+              entry.loading = false;
+              galleryTextures.delete(texture);
+              texture.dispose();
+            }
+          },
+        );
+        texture.colorSpace = THREE.SRGBColorSpace;
+        texture.anisotropy = galleryTextureAniso;
+        texture.minFilter = THREE.LinearMipmapLinearFilter;
+        texture.magFilter = THREE.LinearFilter;
+        entry.texture = texture;
+        galleryTextures.add(texture);
+        entry.art.material.map = texture;
+        entry.art.material.needsUpdate = true;
+      };
+
+      const unloadGalleryTexture = (entry: GalleryEntry) => {
+        if (!entry.texture) return;
+        entry.texture.dispose();
+        galleryTextures.delete(entry.texture);
+        entry.texture = null;
+        entry.loading = false;
+        entry.art.material.map = null;
+        entry.art.material.needsUpdate = true;
+      };
+
+      const updateGalleryTextures = (viewAngle: number, lookingBack: boolean) => {
+        if (!isLowEndDevice) return;
+        const center = viewAngle + (lookingBack ? Math.PI : 0);
+        if (Number.isFinite(galleryLastCenter)) {
+          const moved = Math.abs(
+            Math.atan2(Math.sin(center - galleryLastCenter), Math.cos(center - galleryLastCenter)),
+          );
+          if (moved < 0.08) return;
+        }
+        galleryLastCenter = center;
+
+        for (const entry of galleryEntries) {
+          const distance = Math.abs(
+            Math.atan2(Math.sin(entry.angle - center), Math.cos(entry.angle - center)),
+          );
+          if (distance <= 1.15) loadGalleryTexture(entry);
+          else if (distance > 1.75) unloadGalleryTexture(entry);
+        }
+      };
 
       BACK_GALLERY_SRCS.forEach((src, index) => {
         const angle = (index / BACK_GALLERY_SRCS.length) * Math.PI * 2;
@@ -1030,30 +1125,18 @@ export const StudioHallway3D = forwardRef<StudioHallwayHandle, StudioHallway3DPr
             emissiveIntensity: 0.04,
           }),
         );
-        const texture = texLoader.load(
-          src,
-          (loaded) => {
-            applyCoverFit(loaded, backGalleryTextureAspect);
-            artMat.needsUpdate = true;
-            requestRender();
-          },
-          undefined,
-          () => {
-            /* keep the archival mat visible when an optional portrait is unavailable */
-          },
-        );
-        texture.colorSpace = THREE.SRGBColorSpace;
-        texture.anisotropy = maxAniso;
-        texture.minFilter = THREE.LinearMipmapLinearFilter;
-        texture.magFilter = THREE.LinearFilter;
-        track(texture);
-        artMat.map = texture;
-
         const art = new THREE.Mesh(backGalleryArtGeo, artMat);
         art.position.set(0, backGalleryY, 0.079);
         group.add(art);
+        galleryEntries.push({ src, angle, art, texture: null, loading: false });
         scene.add(group);
       });
+
+      if (isLowEndDevice) {
+        updateGalleryTextures(initialGalleryAngle, false);
+      } else {
+        for (const entry of galleryEntries) loadGalleryTexture(entry);
+      }
 
       /* ------------------------------------------------------------ */
       /* Windows: Mullions, Stencil Cutout Portals, Drapes & Floor Glow */
@@ -1446,6 +1529,7 @@ export const StudioHallway3D = forwardRef<StudioHallwayHandle, StudioHallway3DPr
           cbRef.current.onFocusChange(null, null);
         }
         cbRef.current.onLookBackChange?.(next);
+        updateGalleryTextures(currentTh, lookingBack);
         requestRender();
       };
 
@@ -1816,6 +1900,7 @@ export const StudioHallway3D = forwardRef<StudioHallwayHandle, StudioHallway3DPr
         }
 
         applyPose(pose);
+        updateGalleryTextures(currentTh, lookingBack);
 
         for (const rig of doorRigs) {
           const th = hoveredId === rig.door.id ? 1 : 0;

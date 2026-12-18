@@ -1,0 +1,1298 @@
+{
+  "commit": "8169628ad81d",
+  "recordedAt": "2026-12-18T01:33:58.158Z",
+  "results": [
+    {
+      "name": "distribution room entry is declared and complete",
+      "outcome": "pass"
+    },
+    {
+      "name": "distribution hotspots resolve to declared destinations",
+      "outcome": "pass"
+    },
+    {
+      "name": "distribution returnTo resolves to a room with a route",
+      "outcome": "pass"
+    },
+    {
+      "name": "/distribution maps to distribution as a restricted environment route",
+      "outcome": "pass"
+    },
+    {
+      "name": "/hub/distribution stays a DOM application route, not the studio",
+      "outcome": "pass"
+    },
+    {
+      "name": "DistributionStage constructs no renderer and schedules no frames",
+      "outcome": "pass"
+    },
+    {
+      "name": "DistributionStage renders through RegistryRoomStage for distribution",
+      "outcome": "pass"
+    },
+    {
+      "name": "RegistryRoomStage borrows the shared renderer and host loop",
+      "outcome": "pass"
+    },
+    {
+      "name": "RegistryRoomStage honours prefers-reduced-motion and exposes it",
+      "outcome": "pass"
+    },
+    {
+      "name": "RegistryRoomStage returns to the declared returnTo on Escape",
+      "outcome": "pass"
+    },
+    {
+      "name": "DistributionStage delegates Escape to the shared registry stage and offers a visible return control",
+      "outcome": "pass"
+    },
+    {
+      "name": "the /distribution route keeps the server session loader",
+      "outcome": "pass"
+    },
+    {
+      "name": "the GL stage is only reachable after the unauthenticated early return",
+      "outcome": "pass"
+    },
+    {
+      "name": "AppShell does not mount the Distribution stage (the route owns the gate)",
+      "outcome": "pass"
+    },
+    {
+      "name": "DistributionStage keeps release, catalogue and account destinations reachable",
+      "outcome": "pass"
+    },
+    {
+      "name": "DistributionStage does not present DSP delivery or RADARKit as live",
+      "outcome": "pass"
+    },
+    {
+      "name": "motherland room entry is declared and complete",
+      "outcome": "pass"
+    },
+    {
+      "name": "motherland hotspots resolve to declared destinations",
+      "outcome": "pass"
+    },
+    {
+      "name": "motherland returnTo resolves to a room with a route",
+      "outcome": "pass"
+    },
+    {
+      "name": "/motherland maps to motherland as an environment route",
+      "outcome": "pass"
+    },
+    {
+      "name": "/motherland subroutes stay DOM application routes",
+      "outcome": "pass"
+    },
+    {
+      "name": "MotherLandStage constructs no renderer and schedules no frames",
+      "outcome": "pass"
+    },
+    {
+      "name": "MotherLandStage renders through RegistryRoomStage for motherland",
+      "outcome": "pass"
+    },
+    {
+      "name": "MotherLandStage delegates Escape to the shared registry stage and offers a visible return control",
+      "outcome": "pass"
+    },
+    {
+      "name": "AppShell mounts MotherLandStage on the exact /motherland path only",
+      "outcome": "pass"
+    },
+    {
+      "name": "radarhub room entry is declared and complete",
+      "outcome": "pass"
+    },
+    {
+      "name": "radarhub hotspots resolve to declared destinations",
+      "outcome": "pass"
+    },
+    {
+      "name": "radarhub returnTo resolves to a room with a route",
+      "outcome": "pass"
+    },
+    {
+      "name": "/hub maps to radarhub as an environment route",
+      "outcome": "pass"
+    },
+    {
+      "name": "/hub subroutes stay DOM application routes",
+      "outcome": "pass"
+    },
+    {
+      "name": "RadarHubStage constructs no renderer and schedules no frames",
+      "outcome": "pass"
+    },
+    {
+      "name": "RadarHubStage renders through RegistryRoomStage for radarhub",
+      "outcome": "pass"
+    },
+    {
+      "name": "RadarHubStage delegates Escape to the shared registry stage and offers a visible return control",
+      "outcome": "pass"
+    },
+    {
+      "name": "AppShell mounts RadarHubStage on the exact /hub path only",
+      "outcome": "pass"
+    },
+    {
+      "name": "registry declares exactly eight rooms in canonical order",
+      "outcome": "pass"
+    },
+    {
+      "name": "every room has a unique number 01-08",
+      "outcome": "pass"
+    },
+    {
+      "name": "every room declares a purpose, a return path and a status",
+      "outcome": "pass"
+    },
+    {
+      "name": "every room returns to a room that exists",
+      "outcome": "pass"
+    },
+    {
+      "name": "lighting values are within 0-1",
+      "outcome": "pass"
+    },
+    {
+      "name": "every hotspot has an accessible label and a valid position",
+      "outcome": "pass"
+    },
+    {
+      "name": "every hotspot destinationId resolves to a destination in the same room",
+      "outcome": "pass"
+    },
+    {
+      "name": "every destination is well-formed for its kind",
+      "outcome": "pass"
+    },
+    {
+      "name": "RADARMusic exposes all six destinations, including remRADAR",
+      "outcome": "pass"
+    },
+    {
+      "name": "no destination is presented as live without a resolvable target",
+      "outcome": "pass"
+    },
+    {
+      "name": "every wing has two or three doors with unique ids",
+      "outcome": "pass"
+    },
+    {
+      "name": "Store/Hub has three doors and RADARKit is not a hallway door",
+      "outcome": "pass"
+    },
+    {
+      "name": "route map has no duplicate paths",
+      "outcome": "pass"
+    },
+    {
+      "name": "every environment route is declared exactly once",
+      "outcome": "pass"
+    },
+    {
+      "name": "route `exists` flags match the real route tree",
+      "outcome": "pass"
+    },
+    {
+      "name": "the distribution room has its own route, separate from radarmusic",
+      "outcome": "pass"
+    },
+    {
+      "name": "the distribution route exists and renders the restricted studio",
+      "outcome": "pass"
+    },
+    {
+      "name": "restricted routes are declared and never public",
+      "outcome": "pass"
+    },
+    {
+      "name": "missing routes are explicitly tracked, not silently broken",
+      "outcome": "pass"
+    },
+    {
+      "name": "every asset has an id matching its key and a resolvable src",
+      "outcome": "pass"
+    },
+    {
+      "name": "non-RADARMe assets carry attribution",
+      "outcome": "pass"
+    },
+    {
+      "name": "RADARSite assets use the absolute origin, never a bare path",
+      "outcome": "pass"
+    },
+    {
+      "name": "placeholders are labelled, never presented as final art",
+      "outcome": "pass"
+    },
+    {
+      "name": "the assistant is available in every room",
+      "outcome": "pass"
+    },
+    {
+      "name": "the assistant is dismissible and movable",
+      "outcome": "pass"
+    },
+    {
+      "name": "no assistant capability is claimed live without being wired",
+      "outcome": "pass"
+    },
+    {
+      "name": "registry summary is internally consistent",
+      "outcome": "pass"
+    },
+    {
+      "name": "roomForPath resolves known paths and their children",
+      "outcome": "pass"
+    },
+    {
+      "name": "no room is orphaned: every room is reachable from the hallway",
+      "outcome": "pass"
+    },
+    {
+      "name": "the adapter projects every routable registry room, plus the exit",
+      "outcome": "pass"
+    },
+    {
+      "name": "every projected door keeps its registry identity",
+      "outcome": "pass"
+    },
+    {
+      "name": "wing hallways point to every configured branch door",
+      "outcome": "pass"
+    },
+    {
+      "name": "the Distribution wing keeps RADARKit inside Distribution Services",
+      "outcome": "pass"
+    },
+    {
+      "name": "the Store/Hub projection carries all three configured doors",
+      "outcome": "pass"
+    },
+    {
+      "name": "a wing appears exactly once in the hallway",
+      "outcome": "pass"
+    },
+    {
+      "name": "wall frames and windows stay cleanly separated from doorway angles",
+      "outcome": "pass"
+    },
+    {
+      "name": "hallway uses crisp white door accents and green for MotherLand",
+      "outcome": "pass"
+    },
+    {
+      "name": "the adapter carries no data of its own — every frame comes from the hero set",
+      "outcome": "pass"
+    },
+    {
+      "name": "every registry room is reachable — directly or through its wing",
+      "outcome": "pass"
+    },
+    {
+      "name": "a direct door keeps its registry identity",
+      "outcome": "pass"
+    },
+    {
+      "name": "the hallway has no hardcoded door list — door count tracks the registry",
+      "outcome": "pass"
+    },
+    {
+      "name": "door ids are unique and stable",
+      "outcome": "pass"
+    },
+    {
+      "name": "every door and every wall image sits on the outer wall",
+      "outcome": "pass"
+    },
+    {
+      "name": "the inner wall carries no door — it is the gallery face",
+      "outcome": "pass"
+    },
+    {
+      "name": "every window sits on the inner wall",
+      "outcome": "pass"
+    },
+    {
+      "name": "each bay carries exactly four wall images before its door",
+      "outcome": "pass"
+    },
+    {
+      "name": "wall images are filled from the fixed locally bundled owner set",
+      "outcome": "pass"
+    },
+    {
+      "name": "wall images carry supplied-set metadata",
+      "outcome": "pass"
+    },
+    {
+      "name": "the hallway has one two-position information board per destination bay",
+      "outcome": "pass"
+    },
+    {
+      "name": "the Phase 1 gallery exposes twenty unique frame slots",
+      "outcome": "pass"
+    },
+    {
+      "name": "the sigil sits on the wall face that carries no door",
+      "outcome": "pass"
+    },
+    {
+      "name": "a single-passage hallway is flagged and still carries the sigil",
+      "outcome": "pass"
+    },
+    {
+      "name": "the exit door exists and is marked as leaving the building",
+      "outcome": "pass"
+    },
+    {
+      "name": "exactly one door is the exit",
+      "outcome": "pass"
+    },
+    {
+      "name": "door angles are strictly increasing and inside one full turn",
+      "outcome": "pass"
+    },
+    {
+      "name": "door openings never overlap",
+      "outcome": "pass"
+    },
+    {
+      "name": "sceneAnchors returns every door and every frame",
+      "outcome": "pass"
+    },
+    {
+      "name": "every hung frame carries an approved owner asset, and the shortfall is declared",
+      "outcome": "pass"
+    },
+    {
+      "name": "core accepts, classifies and triages an actionable event into a task",
+      "outcome": "pass"
+    },
+    {
+      "name": "informational events are recorded but never open tasks",
+      "outcome": "pass"
+    },
+    {
+      "name": "P0/P1 events open owner-authorization tasks",
+      "outcome": "pass"
+    },
+    {
+      "name": "replayed events are dropped before triage",
+      "outcome": "pass"
+    },
+    {
+      "name": "malformed events never reach triage",
+      "outcome": "pass"
+    },
+    {
+      "name": "bounded retries stop at the limit and classify the failure",
+      "outcome": "pass"
+    },
+    {
+      "name": "bounded retries succeed after transient failures",
+      "outcome": "pass"
+    },
+    {
+      "name": "audit log is append-only and immutable to readers",
+      "outcome": "pass"
+    },
+    {
+      "name": "operational state round-trips through a versioned snapshot",
+      "outcome": "pass"
+    },
+    {
+      "name": "snapshot loading refuses unknown versions and malformed documents",
+      "outcome": "pass"
+    },
+    {
+      "name": "ingest accepts a well-formed event and normalises it",
+      "outcome": "pass"
+    },
+    {
+      "name": "ingest rejects malformed events with precise reasons",
+      "outcome": "pass"
+    },
+    {
+      "name": "ingest identifies replayed events by id",
+      "outcome": "pass"
+    },
+    {
+      "name": "ingest rate-limits runaway producers within the window",
+      "outcome": "pass"
+    },
+    {
+      "name": "severity mapping ranks security and deployment failures highest",
+      "outcome": "pass"
+    },
+    {
+      "name": "observe level authorises only observe actions",
+      "outcome": "pass"
+    },
+    {
+      "name": "approvedExecution authorises approved maintenance but not owner-level work",
+      "outcome": "pass"
+    },
+    {
+      "name": "ownerAuthorization requires a ledger-registered approval",
+      "outcome": "pass"
+    },
+    {
+      "name": "an approval authorises exactly its task and operation",
+      "outcome": "pass"
+    },
+    {
+      "name": "an expired approval never authorises",
+      "outcome": "pass"
+    },
+    {
+      "name": "a consumed approval cannot be replayed",
+      "outcome": "pass"
+    },
+    {
+      "name": "an approval issued to a different requester is refused",
+      "outcome": "pass"
+    },
+    {
+      "name": "only trusted, non-agent owners can register approvals",
+      "outcome": "pass"
+    },
+    {
+      "name": "an allowlist entry that looks like an agent identity is not an owner",
+      "outcome": "pass"
+    },
+    {
+      "name": "malformed approval shapes are refused at registration",
+      "outcome": "pass"
+    },
+    {
+      "name": "authorization fails closed for an unknown required level",
+      "outcome": "pass"
+    },
+    {
+      "name": "gate refuses to escalate its own permission level",
+      "outcome": "pass"
+    },
+    {
+      "name": "constructor rejects an unknown grant instead of defaulting",
+      "outcome": "pass"
+    },
+    {
+      "name": "inventory flags stores over quota and stale stores",
+      "outcome": "pass"
+    },
+    {
+      "name": "planCleanup keeps expired and stale candidates, refuses everything else",
+      "outcome": "pass"
+    },
+    {
+      "name": "planCleanup never touches protected categories or user-data-shaped keys",
+      "outcome": "pass"
+    },
+    {
+      "name": "planCleanup refuses unknown owners and unsafe candidates",
+      "outcome": "pass"
+    },
+    {
+      "name": "manifest size is bounded",
+      "outcome": "pass"
+    },
+    {
+      "name": "health severity ranks data-integrity and auth threats as P0",
+      "outcome": "pass"
+    },
+    {
+      "name": "response policy bounds autonomy by severity",
+      "outcome": "pass"
+    },
+    {
+      "name": "evaluateHealth reports the worst failing check and a healthy baseline",
+      "outcome": "pass"
+    },
+    {
+      "name": "quota recovery selects expired entries before stale, stale before LRU",
+      "outcome": "pass"
+    },
+    {
+      "name": "quota recovery never selects protected, active or unknown-owner entries",
+      "outcome": "pass"
+    },
+    {
+      "name": "quota recovery stops once the recovery target is met",
+      "outcome": "pass"
+    },
+    {
+      "name": "quota recovery refuses stores that are not over quota and protected categories",
+      "outcome": "pass"
+    },
+    {
+      "name": "routine cleanup planning still refuses unsafe candidates",
+      "outcome": "pass"
+    },
+    {
+      "name": "clean run against baseline is release-ready",
+      "outcome": "pass"
+    },
+    {
+      "name": "a baseline pass that now fails is a confirmed regression",
+      "outcome": "pass"
+    },
+    {
+      "name": "failures that already failed in the baseline are existing failures",
+      "outcome": "pass"
+    },
+    {
+      "name": "a failure that passes on retry is classified flaky, not a regression",
+      "outcome": "pass"
+    },
+    {
+      "name": "infrastructure-shaped failures are classified as environment issues",
+      "outcome": "pass"
+    },
+    {
+      "name": "removed critical-path tests block release readiness",
+      "outcome": "pass"
+    },
+    {
+      "name": "compare without a baseline refuses to run",
+      "outcome": "pass"
+    },
+    {
+      "name": "a valid waiver clears release readiness but keeps the failure visible",
+      "outcome": "pass"
+    },
+    {
+      "name": "an unwaived confirmed regression still blocks release",
+      "outcome": "pass"
+    },
+    {
+      "name": "an expired waiver cannot suppress a regression alert",
+      "outcome": "pass"
+    },
+    {
+      "name": "a waiver without an authenticated owner approval is refused",
+      "outcome": "pass"
+    },
+    {
+      "name": "a waiver approval is single-use and operation-specific",
+      "outcome": "pass"
+    },
+    {
+      "name": "a waiver without evidence is refused",
+      "outcome": "pass"
+    },
+    {
+      "name": "waiver acceptances and refusals are audited",
+      "outcome": "pass"
+    },
+    {
+      "name": "runtime starts once and reports its status",
+      "outcome": "pass"
+    },
+    {
+      "name": "jobs are refused when duplicated, stopped, or over the concurrency limit",
+      "outcome": "pass"
+    },
+    {
+      "name": "state restores across a restart",
+      "outcome": "pass"
+    },
+    {
+      "name": "a malformed snapshot refuses to load instead of resetting memory",
+      "outcome": "pass"
+    },
+    {
+      "name": "health observations are evaluated and ranked",
+      "outcome": "pass"
+    },
+    {
+      "name": "incident lifecycle follows the state machine and requires evidence to close",
+      "outcome": "pass"
+    },
+    {
+      "name": "escalation is audited",
+      "outcome": "pass"
+    },
+    {
+      "name": "task follows the full happy-path lifecycle",
+      "outcome": "pass"
+    },
+    {
+      "name": "a task cannot complete without verification evidence",
+      "outcome": "pass"
+    },
+    {
+      "name": "partial evidence does not satisfy every criterion",
+      "outcome": "pass"
+    },
+    {
+      "name": "owner-level tasks refuse to advance without approval, then proceed with it",
+      "outcome": "pass"
+    },
+    {
+      "name": "a consumed approval cannot authorise a different task",
+      "outcome": "pass"
+    },
+    {
+      "name": "observe-level Guardian cannot even advance an approvedExecution task",
+      "outcome": "pass"
+    },
+    {
+      "name": "illegal transitions are refused and audited",
+      "outcome": "pass"
+    },
+    {
+      "name": "failure and rollback paths terminate the task",
+      "outcome": "pass"
+    },
+    {
+      "name": "duplicate task ids are refused",
+      "outcome": "pass"
+    },
+    {
+      "name": "every transition decision lands in the audit log",
+      "outcome": "pass"
+    },
+    {
+      "name": "schema validation refuses unexpected, missing and malformed fields",
+      "outcome": "pass"
+    },
+    {
+      "name": "execution is refused for unregistered tools and invalid input",
+      "outcome": "pass"
+    },
+    {
+      "name": "owner-level execution requires a registered, matching approval",
+      "outcome": "pass"
+    },
+    {
+      "name": "an approval for another operation never authorises the tool",
+      "outcome": "pass"
+    },
+    {
+      "name": "handlers run under the timeout and report timeout failures",
+      "outcome": "pass"
+    },
+    {
+      "name": "environment-shaped failures are retried within the retry budget",
+      "outcome": "pass"
+    },
+    {
+      "name": "non-environment-shaped failures are not retried when policy forbids it",
+      "outcome": "pass"
+    },
+    {
+      "name": "verification failure fails the execution even when the handler succeeded",
+      "outcome": "pass"
+    },
+    {
+      "name": "concurrency budget refuses a second concurrent execution of the same tool",
+      "outcome": "pass"
+    },
+    {
+      "name": "output that violates the declared output schema fails the execution",
+      "outcome": "pass"
+    },
+    {
+      "name": "descriptors expose metadata and schemas but never handlers",
+      "outcome": "pass"
+    },
+    {
+      "name": "a valid push delivery is accepted, recorded and triaged",
+      "outcome": "pass"
+    },
+    {
+      "name": "an invalid signature is refused with 401 and audited",
+      "outcome": "pass"
+    },
+    {
+      "name": "a replayed delivery is acknowledged as duplicate and never triaged twice",
+      "outcome": "pass"
+    },
+    {
+      "name": "a failed workflow run opens a corrective task",
+      "outcome": "pass"
+    },
+    {
+      "name": "without a configured secret every delivery is refused with 503",
+      "outcome": "pass"
+    },
+    {
+      "name": "requests beyond the rate ceiling are refused with 429",
+      "outcome": "pass"
+    },
+    {
+      "name": "a processing failure lands in the dead-letter log",
+      "outcome": "pass"
+    },
+    {
+      "name": "non-POST requests are refused",
+      "outcome": "pass"
+    },
+    {
+      "name": "github payloads map to the expected guardian kinds",
+      "outcome": "pass"
+    },
+    {
+      "name": "a mapped event deduplicates by its stable id",
+      "outcome": "pass"
+    },
+    {
+      "name": "a correctly signed delivery verifies",
+      "outcome": "pass"
+    },
+    {
+      "name": "a tampered body fails signature verification",
+      "outcome": "pass"
+    },
+    {
+      "name": "a signature from the wrong secret fails",
+      "outcome": "pass"
+    },
+    {
+      "name": "verification fails closed on missing secret or missing header",
+      "outcome": "pass"
+    },
+    {
+      "name": "malformed signature headers are rejected",
+      "outcome": "pass"
+    },
+    {
+      "name": "replayed deliveries are deduplicated by event id at ingest",
+      "outcome": "pass"
+    },
+    {
+      "name": "save upserts the snapshot through PostgREST with the service role",
+      "outcome": "pass"
+    },
+    {
+      "name": "load deserialises the stored snapshot strictly",
+      "outcome": "pass"
+    },
+    {
+      "name": "a stored snapshot with an unsupported version refuses to load",
+      "outcome": "pass"
+    },
+    {
+      "name": "a failed save raises a GuardianStateStoreError",
+      "outcome": "pass"
+    },
+    {
+      "name": "without configuration the store fails closed",
+      "outcome": "pass"
+    },
+    {
+      "name": "BoundedCache evicts the least-recently-used entry when full",
+      "outcome": "pass"
+    },
+    {
+      "name": "warmRoomResources returns expected asset list for each room route",
+      "outcome": "pass"
+    },
+    {
+      "name": "production requires an explicit provider",
+      "outcome": "pass"
+    },
+    {
+      "name": "production selects supabase when explicitly configured",
+      "outcome": "pass"
+    },
+    {
+      "name": "production fails closed when supabase credentials are missing",
+      "outcome": "pass"
+    },
+    {
+      "name": "production never falls back to the node store",
+      "outcome": "pass"
+    },
+    {
+      "name": "production never selects d1",
+      "outcome": "pass"
+    },
+    {
+      "name": "production rejects an unknown provider value",
+      "outcome": "pass"
+    },
+    {
+      "name": "development keeps the legacy auto order: d1, then supabase, then node",
+      "outcome": "pass"
+    },
+    {
+      "name": "development honours an explicit provider",
+      "outcome": "pass"
+    },
+    {
+      "name": "supabase url must be https",
+      "outcome": "pass"
+    },
+    {
+      "name": "a truncated service-role key is rejected",
+      "outcome": "pass"
+    },
+    {
+      "name": "doorway chord matches the architectural opening width",
+      "outcome": "pass"
+    },
+    {
+      "name": "doorway collision accepts the clear opening and rejects wall-adjacent probes",
+      "outcome": "pass"
+    },
+    {
+      "name": "hallway radius collision keeps a visitor inside both walls",
+      "outcome": "pass"
+    },
+    {
+      "name": "doorway approach range is finite and non-negative",
+      "outcome": "pass"
+    },
+    {
+      "name": "wing layout gives every registered door a distinct centered position",
+      "outcome": "pass"
+    },
+    {
+      "name": "validateEventInput accepts a complete payload and derives a slug",
+      "outcome": "pass"
+    },
+    {
+      "name": "validateEventInput rejects invalid fields with a field-specific message",
+      "outcome": "pass"
+    },
+    {
+      "name": "validateEventInput accepts an online-only event with an https link",
+      "outcome": "pass"
+    },
+    {
+      "name": "validateEventPatch returns only the supplied fields",
+      "outcome": "pass"
+    },
+    {
+      "name": "slugify and isValidSlug normalise and bound slugs",
+      "outcome": "pass"
+    },
+    {
+      "name": "permissions: owner and admin manage; others are refused",
+      "outcome": "pass"
+    },
+    {
+      "name": "visibility: published is public; drafts only for owner/admin",
+      "outcome": "pass"
+    },
+    {
+      "name": "registrationWindow covers draft, before-open, open, closed and ended",
+      "outcome": "pass"
+    },
+    {
+      "name": "checkEventInvariants rejects capacity below the active count",
+      "outcome": "pass"
+    },
+    {
+      "name": "toPublicEvent computes remaining from the authoritative count",
+      "outcome": "pass"
+    },
+    {
+      "name": "D1 event store: create, list, get, update and slug uniqueness",
+      "outcome": "pass"
+    },
+    {
+      "name": "D1 event store: registration enforces capacity, duplicates and window atomically",
+      "outcome": "pass"
+    },
+    {
+      "name": "D1 event store: draft and closed-window events refuse registration",
+      "outcome": "pass"
+    },
+    {
+      "name": "D1 event store: concurrent registrations never oversell capacity",
+      "outcome": "pass"
+    },
+    {
+      "name": "node event store: duplicate registration, capacity and cancel",
+      "outcome": "pass"
+    },
+    {
+      "name": "node event store: concurrent registrations never oversell capacity",
+      "outcome": "pass"
+    },
+    {
+      "name": "node event store: ownership and admin permissions",
+      "outcome": "pass"
+    },
+    {
+      "name": "node event store: events and registrations survive a restart",
+      "outcome": "pass"
+    },
+    {
+      "name": "computeWallArcSpans covers the full 2*PI corridor ring with door cutouts",
+      "outcome": "pass"
+    },
+    {
+      "name": "computeWallArcSpans partitions inner wall windows with sill and header walls",
+      "outcome": "pass"
+    },
+    {
+      "name": "computeBirdPassState disables birds at night and activates occasionally in daylight",
+      "outcome": "pass"
+    },
+    {
+      "name": "shouldReportPillMove suppresses sub-threshold jitter",
+      "outcome": "pass"
+    },
+    {
+      "name": "shortestAngleDelta always returns values in [-PI, PI]",
+      "outcome": "pass"
+    },
+    {
+      "name": "stepToAdjacentAngle walks forward and backward through the anchor ring",
+      "outcome": "pass"
+    },
+    {
+      "name": "getFocusPose keeps camera inside the corridor walls and takes shortest path",
+      "outcome": "pass"
+    },
+    {
+      "name": "getLookBackPose is a pure yaw rotation of the walk pose",
+      "outcome": "pass"
+    },
+    {
+      "name": "interpolateFocusPose returns exact endpoints at t=0 and t=1",
+      "outcome": "pass"
+    },
+    {
+      "name": "poseToPositionAndLookAt places outer focus look vector outward toward outer wall",
+      "outcome": "pass"
+    },
+    {
+      "name": "dampValue approaches target smoothly",
+      "outcome": "pass"
+    },
+    {
+      "name": "isSmallScreenViewport matches mobile portrait and landscape phones",
+      "outcome": "pass"
+    },
+    {
+      "name": "isPortraitPhone is true only for portrait phones",
+      "outcome": "pass"
+    },
+    {
+      "name": "fovForViewport widens for tall portrait screens",
+      "outcome": "pass"
+    },
+    {
+      "name": "dead-zone filtering removes analog drift and preserves full-axis input",
+      "outcome": "pass"
+    },
+    {
+      "name": "buttons and analog axes map to the same actions",
+      "outcome": "pass"
+    },
+    {
+      "name": "manager survives disconnect and reconnect without stale input",
+      "outcome": "pass"
+    },
+    {
+      "name": "keyboard fallback handles simultaneous movement and accept",
+      "outcome": "pass"
+    },
+    {
+      "name": "button remapping changes action ownership",
+      "outcome": "pass"
+    },
+    {
+      "name": "seasons follow the northern meteorological calendar",
+      "outcome": "pass"
+    },
+    {
+      "name": "the body colour changes between day and night",
+      "outcome": "pass"
+    },
+    {
+      "name": "each season has its own silhouette and material",
+      "outcome": "pass"
+    },
+    {
+      "name": "winter wears the outfit and snow; summer does not",
+      "outcome": "pass"
+    },
+    {
+      "name": "the year's turn dresses the figure even before December",
+      "outcome": "pass"
+    },
+    {
+      "name": "Mochi settles faster at night than by day",
+      "outcome": "pass"
+    },
+    {
+      "name": "the label names both the season and the phase",
+      "outcome": "pass"
+    },
+    {
+      "name": "the greeting is season- and phase-appropriate",
+      "outcome": "pass"
+    },
+    {
+      "name": "toMochiProps carries the appearance through to the component",
+      "outcome": "pass"
+    },
+    {
+      "name": "the next change is always in the future and never sooner than a minute",
+      "outcome": "pass"
+    },
+    {
+      "name": "every room default loadout references valid catalog element ids",
+      "outcome": "pass"
+    },
+    {
+      "name": "toggleRoomElement adds and removes elements cleanly",
+      "outcome": "pass"
+    },
+    {
+      "name": "moveRoomElement shifts element order within bounds",
+      "outcome": "pass"
+    },
+    {
+      "name": "bounded limiter rejects after the configured limit and resets by window",
+      "outcome": "pass"
+    },
+    {
+      "name": "PostgREST limiter sends only the bounded RPC contract",
+      "outcome": "pass"
+    },
+    {
+      "name": "a freshly signed token verifies and round-trips its payload",
+      "outcome": "pass"
+    },
+    {
+      "name": "a token signed with a different secret is rejected",
+      "outcome": "pass"
+    },
+    {
+      "name": "tampering with the payload invalidates the signature",
+      "outcome": "pass"
+    },
+    {
+      "name": "an expired token is rejected even though its signature is valid",
+      "outcome": "pass"
+    },
+    {
+      "name": "a token is valid right up to its expiry boundary",
+      "outcome": "pass"
+    },
+    {
+      "name": "malformed tokens degrade to signed-out instead of throwing",
+      "outcome": "pass"
+    },
+    {
+      "name": "a payload missing required claims is rejected",
+      "outcome": "pass"
+    },
+    {
+      "name": "timingSafeEqual compares correctly and rejects length mismatches",
+      "outcome": "pass"
+    },
+    {
+      "name": "sha256Hex produces the documented digest",
+      "outcome": "pass"
+    },
+    {
+      "name": "computeAudioMixTargets restores open mix in hallway and ducks inside rooms",
+      "outcome": "pass"
+    },
+    {
+      "name": "stepTrackIndex wraps forward and backward around playlist length",
+      "outcome": "pass"
+    },
+    {
+      "name": "midiToHz converts A4 (69) accurately",
+      "outcome": "pass"
+    },
+    {
+      "name": "phaseForHour covers the full day without gaps",
+      "outcome": "pass"
+    },
+    {
+      "name": "daylight is 0 at midnight and 1 at midday",
+      "outcome": "pass"
+    },
+    {
+      "name": "daylight rises monotonically through the morning",
+      "outcome": "pass"
+    },
+    {
+      "name": "daylight falls monotonically through the evening",
+      "outcome": "pass"
+    },
+    {
+      "name": "birds are active by day and grounded at night",
+      "outcome": "pass"
+    },
+    {
+      "name": "city lights are strongest at night",
+      "outcome": "pass"
+    },
+    {
+      "name": "the sun is above the horizon at midday and below at midnight",
+      "outcome": "pass"
+    },
+    {
+      "name": "the label is a zero-padded clock with a phase",
+      "outcome": "pass"
+    },
+    {
+      "name": "skyGradient returns four valid hex colours at every hour",
+      "outcome": "pass"
+    },
+    {
+      "name": "mixHex interpolates and clamps",
+      "outcome": "pass"
+    },
+    {
+      "name": "CELESTIAL_WAYPOINTS exposes all six real radarcharts.net targets",
+      "outcome": "pass"
+    },
+    {
+      "name": "remRADAR is the sixth RADARMusic destination and links to its live page",
+      "outcome": "pass"
+    },
+    {
+      "name": "sphericalWaypointToCartesian preserves orbital radius",
+      "outcome": "pass"
+    },
+    {
+      "name": "ndcToSafeScreen clamps waypoints clear of HUD corners",
+      "outcome": "pass"
+    },
+    {
+      "name": "generateStarCatalog produces deterministic astronomical starfield buffers",
+      "outcome": "pass"
+    },
+    {
+      "name": "a created account can authenticate with its own password",
+      "outcome": "pass"
+    },
+    {
+      "name": "a wrong password is refused",
+      "outcome": "pass"
+    },
+    {
+      "name": "an unknown email is refused",
+      "outcome": "pass"
+    },
+    {
+      "name": "two artists with the same password get different hashes",
+      "outcome": "pass"
+    },
+    {
+      "name": "email matching is case-insensitive and whitespace-trimmed",
+      "outcome": "pass"
+    },
+    {
+      "name": "a duplicate email is refused, including a different case",
+      "outcome": "pass"
+    },
+    {
+      "name": "a short password and a malformed email are refused at creation",
+      "outcome": "pass"
+    },
+    {
+      "name": "changing one artist's password does not affect another",
+      "outcome": "pass"
+    },
+    {
+      "name": "the stored hash is never the password itself",
+      "outcome": "pass"
+    },
+    {
+      "name": "a malformed stored hash degrades to false instead of throwing",
+      "outcome": "pass"
+    },
+    {
+      "name": "the dummy verification always fails and never throws",
+      "outcome": "pass"
+    },
+    {
+      "name": "isPasswordHash recognises only this scheme",
+      "outcome": "pass"
+    },
+    {
+      "name": "the account count reflects what was created",
+      "outcome": "pass"
+    },
+    {
+      "name": "a new account starts with no handle and is not onboarded",
+      "outcome": "pass"
+    },
+    {
+      "name": "profile fields survive a round trip through the table",
+      "outcome": "pass"
+    },
+    {
+      "name": "a partial profile patch does not clobber the other fields",
+      "outcome": "pass"
+    },
+    {
+      "name": "a duplicate handle is refused, not thrown",
+      "outcome": "pass"
+    },
+    {
+      "name": "a malformed handle is refused before it reaches the table",
+      "outcome": "pass"
+    },
+    {
+      "name": "updating a profile for a missing account reports not-found",
+      "outcome": "pass"
+    },
+    {
+      "name": "email verification and onboarding are recorded on the row",
+      "outcome": "pass"
+    },
+    {
+      "name": "a corrupt genre value degrades to an empty list instead of throwing",
+      "outcome": "pass"
+    },
+    {
+      "name": "the D1 store bootstraps its own schema on first use",
+      "outcome": "pass"
+    },
+    {
+      "name": "the full account contract runs through the D1 driver",
+      "outcome": "pass"
+    },
+    {
+      "name": "a missing binding produces an actionable error",
+      "outcome": "pass"
+    },
+    {
+      "name": "a created account is written to disk and survives a store restart",
+      "outcome": "pass"
+    },
+    {
+      "name": "a profile update and onboarding flag persist across a restart",
+      "outcome": "pass"
+    },
+    {
+      "name": "unique email and username constraints hold against persisted state",
+      "outcome": "pass"
+    },
+    {
+      "name": "a corrupt backing file degrades to an empty store instead of crashing",
+      "outcome": "pass"
+    },
+    {
+      "name": "enforces one renderer and one animation loop",
+      "outcome": "pass"
+    },
+    {
+      "name": "evicts least-recently-used assets within entry and byte budgets",
+      "outcome": "pass"
+    },
+    {
+      "name": "records scene counts, transitions, disposal, and WebGL recovery",
+      "outcome": "pass"
+    }
+  ]
+}

@@ -23,7 +23,15 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 
 const dir = mkdtempSync(join(tmpdir(), "radarme-users-"));
-process.env.RADARME_DB_PATH = join(dir, "test.sqlite");
+const dbPath = join(dir, "test.sqlite");
+process.env.RADARME_DB_PATH = dbPath;
+
+// Test bodies are deferred until every suite bundle has been imported, and
+// other suites re-point the shared RADARME_DB_PATH. Re-pin it before each
+// test so this file's store handle always opens against this temp file.
+test.beforeEach(() => {
+  process.env.RADARME_DB_PATH = dbPath;
+});
 
 const {
   authenticate,

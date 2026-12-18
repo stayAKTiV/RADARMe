@@ -54,6 +54,9 @@ jobs:
       - name: Architecture contract tests
         run: npm run test:contract
 
+      - name: Guardian regression gate
+        run: npm run guardian:regression-gate
+
       - name: Build
         run: npm run build
 

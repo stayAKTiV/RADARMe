@@ -622,6 +622,8 @@ export const StudioHallway3D = forwardRef<StudioHallwayHandle, StudioHallway3DPr
         portalMat: THREE.MeshBasicMaterial;
         sconceMat: THREE.MeshStandardMaterial;
         glowMat: THREE.MeshBasicMaterial;
+        thresholdMat: THREE.MeshStandardMaterial;
+        entryLight: THREE.PointLight;
         signMat: THREE.MeshBasicMaterial;
         hover: number;
         focus: number;
@@ -656,6 +658,7 @@ export const StudioHallway3D = forwardRef<StudioHallwayHandle, StudioHallway3DPr
       const thresholdGeo = track(
         new THREE.BoxGeometry(DOORWAY_GEOMETRY.openingWidth, 0.03, DOORWAY_GEOMETRY.thresholdDepth),
       );
+      const thresholdGlowGeo = track(new THREE.BoxGeometry(1.46, 0.025, 0.14));
       const sconceGeo = track(new THREE.BoxGeometry(1.1, 0.05, 0.16));
 
       for (const door of scene3d.doors) {
@@ -679,6 +682,36 @@ export const StudioHallway3D = forwardRef<StudioHallwayHandle, StudioHallway3DPr
         const th = new THREE.Mesh(thresholdGeo, brassMat);
         th.position.set(0, 0.02, 0.12);
         group.add(th);
+
+        // A low, route-aware threshold wash makes the doorway read as a real
+        // spatial handoff instead of a flat clickable portal. The two rooms
+        // deliberately bridge the hallway's brass/walnut palette differently:
+        // MOTHERLand moves toward blush salon light, while RADARStore warms
+        // into amber timber and vinyl-shop light.
+        const transitionColor =
+          door.roomId === "motherland"
+            ? 0xe8a2b7
+            : door.roomId === "radarstore"
+              ? 0xf0a34a
+              : new THREE.Color(door.accentHex).getHex();
+        const thresholdMat = track(
+          new THREE.MeshStandardMaterial({
+            color: transitionColor,
+            emissive: transitionColor,
+            emissiveIntensity: 0.18,
+            transparent: true,
+            opacity: 0.5,
+            roughness: 0.25,
+            metalness: 0.32,
+          }),
+        );
+        const thresholdGlow = new THREE.Mesh(thresholdGlowGeo, thresholdMat);
+        thresholdGlow.position.set(0, 0.055, 0.13);
+        group.add(thresholdGlow);
+
+        const entryLight = new THREE.PointLight(transitionColor, 0.08, 3.8, 2);
+        entryLight.position.set(0, 1.1, -0.55);
+        group.add(entryLight);
 
         // Solid architectural vestibule behind each door opening (never exposes sky void)
         const alcL = new THREE.Mesh(alcoveSideGeo, alcoveBackMat);
@@ -776,6 +809,8 @@ export const StudioHallway3D = forwardRef<StudioHallwayHandle, StudioHallway3DPr
           portalMat,
           sconceMat,
           glowMat,
+          thresholdMat,
+          entryLight,
           signMat,
           hover: 0,
           focus: 0,
@@ -1857,6 +1892,25 @@ export const StudioHallway3D = forwardRef<StudioHallwayHandle, StudioHallway3DPr
           rig.sconceMat.emissiveIntensity =
             0.5 + rig.hover * 0.6 + rig.focus * 0.9 + rig.openAmt * 1.2;
           rig.glowMat.opacity = 0.2 + rig.hover * 0.16 + rig.focus * 0.22 + rig.openAmt * 0.35;
+
+          const isMotherland = rig.door.roomId === "motherland";
+          const isRadarStore = rig.door.roomId === "radarstore";
+          const isReferenceRoom = isMotherland || isRadarStore;
+          const pulse = 0.5 + 0.5 * Math.sin(idlePhase * 1.25 + rig.door.angle * 2.1);
+          const entryTarget =
+            (isReferenceRoom ? 0.18 + pulse * 0.06 : 0.07) +
+            rig.hover * 0.16 +
+            rig.focus * 0.3 +
+            rig.openAmt * 0.42;
+          rig.thresholdMat.emissiveIntensity =
+            (isReferenceRoom ? 0.24 + pulse * 0.12 : 0.14) +
+            rig.hover * 0.2 +
+            rig.focus * 0.32 +
+            rig.openAmt * 0.44;
+          rig.thresholdMat.opacity =
+            (isReferenceRoom ? 0.46 + pulse * 0.08 : 0.34) + rig.hover * 0.12 + rig.focus * 0.18;
+          rig.entryLight.intensity = entryTarget;
+          if (isReferenceRoom && !reducedMotion) needsMore = true;
         }
 
         for (const rig of frameRigs) {

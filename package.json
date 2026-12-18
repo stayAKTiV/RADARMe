@@ -16,6 +16,7 @@
     "test:migrations": "node scripts/validate-migrations.mjs",
     "test:contract": "node scripts/run-contract-tests.mjs",
     "test:live-postgres": "node scripts/live-postgres-integration.mjs",
+    "test:postgrest": "node scripts/postgrest-integration.mjs",
     "migrate:json": "node scripts/migrate-json-to-postgres.mjs",
     "typecheck": "tsc --noEmit",
     "verify": "npm run typecheck && npm run lint && npm run test:migrations && npm run test:contract && npm run build",

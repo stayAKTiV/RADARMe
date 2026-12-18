@@ -10,14 +10,21 @@
  * is wiped and rebuilt from supabase/migrations/*.sql on every run, so point it
  * at a scratch/staging database only — never production.
  *
+ * Destructive-test safeguards: the suite refuses to run unless
+ * RADARME_ALLOW_DESTRUCTIVE_TEST equals the target database name, the
+ * environment is not production, and the host is local or explicitly listed in
+ * RADARME_STAGING_ALLOWED_HOSTS.
+ *
  * Usage:
+ *   RADARME_ALLOW_DESTRUCTIVE_TEST=radarme_staging \
  *   RADARME_STAGING_DATABASE_URL=postgres://... node scripts/live-postgres-integration.mjs
  *   PGHOST=/tmp PGPORT=55432 PGUSER=postgres PGDATABASE=radarme_staging \
+ *     RADARME_ALLOW_DESTRUCTIVE_TEST=radarme_staging \
  *     node scripts/live-postgres-integration.mjs
  */
 
 import { execFile } from "node:child_process";
-import { readdir, readFile } from "node:fs/promises";
+import { readdir } from "node:fs/promises";
 import { promisify } from "node:util";
 
 const execFileAsync = promisify(execFile);
@@ -28,6 +35,82 @@ if (databaseUrl && !/^postgres(ql)?:\/\//.test(databaseUrl)) {
   console.error("RADARME_STAGING_DATABASE_URL must be a postgres:// URL.");
   process.exit(1);
 }
+
+// ---------------------------------------------------------------------------
+// Destructive-test safeguards
+// ---------------------------------------------------------------------------
+// This suite drops and recreates the `public` schema. That is only acceptable
+// against a disposable database. Refuse unless the caller has explicitly named
+// the target database in RADARME_ALLOW_DESTRUCTIVE_TEST, the environment is not
+// production, and the target is local or an explicitly allowlisted staging host.
+const allowTarget = process.env.RADARME_ALLOW_DESTRUCTIVE_TEST?.trim() ?? "";
+const allowHosts = (process.env.RADARME_STAGING_ALLOWED_HOSTS ?? "")
+  .split(",")
+  .map((h) => h.trim().toLowerCase())
+  .filter(Boolean);
+
+function parseTarget() {
+  if (databaseUrl) {
+    const parsed = new URL(databaseUrl);
+    return {
+      host: (parsed.hostname || "").toLowerCase(),
+      port: parsed.port || "5432",
+      database: decodeURIComponent(parsed.pathname.replace(/^\//, "")),
+      user: decodeURIComponent(parsed.username || ""),
+    };
+  }
+  return {
+    host: (process.env.PGHOST || "").toLowerCase(),
+    port: process.env.PGPORT || "5432",
+    database: process.env.PGDATABASE || "",
+    user: process.env.PGUSER || "",
+  };
+}
+
+const target = parseTarget();
+const isLocalHost =
+  target.host === "localhost" ||
+  target.host === "127.0.0.1" ||
+  target.host === "::1" ||
+  target.host.startsWith("/") ||
+  target.host === "";
+
+function refuse(reason) {
+  console.error(`\nREFUSING destructive test: ${reason}`);
+  console.error(
+    `Target: host=${target.host || "(unix socket)"} port=${target.port} database=${target.database || "(unset)"}`,
+  );
+  console.error(
+    "Set RADARME_ALLOW_DESTRUCTIVE_TEST=<database name> to confirm a disposable target.",
+  );
+  process.exit(2);
+}
+
+if (process.env.NODE_ENV === "production" || process.env.RADARME_ENV === "production") {
+  refuse("NODE_ENV/RADARME_ENV is production.");
+}
+if (!target.database) refuse("the target database name could not be determined.");
+if (/prod|production|live/i.test(target.database)) {
+  refuse(`database name "${target.database}" looks like production.`);
+}
+if (/prod|production/i.test(target.host)) {
+  refuse(`host "${target.host}" looks like production.`);
+}
+if (!isLocalHost && !allowHosts.includes(target.host)) {
+  refuse(`host "${target.host}" is not local and is not in RADARME_STAGING_ALLOWED_HOSTS.`);
+}
+if (!allowTarget) {
+  refuse("RADARME_ALLOW_DESTRUCTIVE_TEST is not set.");
+}
+if (allowTarget !== target.database) {
+  refuse(
+    `RADARME_ALLOW_DESTRUCTIVE_TEST="${allowTarget}" does not match target database "${target.database}".`,
+  );
+}
+
+console.log(
+  `Destructive test target confirmed: host=${target.host || "(unix socket)"} port=${target.port} database=${target.database}`,
+);
 
 const baseArgs = databaseUrl ? [databaseUrl] : [];
 const failures = [];

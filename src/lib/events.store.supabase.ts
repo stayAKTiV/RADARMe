@@ -86,8 +86,9 @@ function requireConfig(config?: Partial<SupabaseConfig>): SupabaseConfig {
       "[RADARMe] Supabase requires SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY in the server environment.",
     );
   }
-  if (!/^https:\/\//.test(url)) {
-    throw new Error("[RADARMe] SUPABASE_URL must use https.");
+  const isLoopback = /^http:\/\/(127\.0\.0\.1|localhost)(:\d+)?$/.test(url);
+  if (!/^https:\/\//.test(url) && !isLoopback) {
+    throw new Error("[RADARMe] SUPABASE_URL must use https (http is allowed only for loopback).");
   }
   return { url: url.replace(/\/$/, ""), serviceRoleKey, fetchImpl: config?.fetchImpl };
 }

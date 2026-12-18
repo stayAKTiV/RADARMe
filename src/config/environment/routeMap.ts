@@ -96,7 +96,7 @@ export const ENVIRONMENT_ROUTES: RouteEntry[] = [
     environment: true,
     responsibility:
       "Restricted professional studio: release operations, DSP delivery, RADARKit entrance.",
-    gap: "Access is enforced on the server: the loader reads an HttpOnly HMAC-signed session cookie and the studio markup is only produced when it verifies. The unlock password is compared against a SHA-256 digest in the server environment, in constant time. Remaining gap: there is no user table, so the studio is unlocked by one shared access password rather than per-artist accounts, and RADARME_SESSION_SECRET must be set in production or sessions will not survive a restart.",
+    gap: "Access is enforced on the server: the loader reads an HttpOnly HMAC-signed session cookie and the studio markup is only produced when it verifies. Artist accounts use per-user scrypt password hashes and protected mutations derive identity from the verified session. Production still requires a stable RADARME_SESSION_SECRET for restart-surviving sessions; the RADARKit handoff remains pending its separate integration contract.",
   },
   {
     path: "/motherland",
@@ -705,6 +705,12 @@ export const EXTERNAL_DESTINATIONS = [
     verified: true,
   },
   {
+    id: "ext-remradar",
+    label: "remRADAR",
+    url: "https://radarcharts.net/remradar",
+    verified: true,
+  },
+  {
     id: "ext-radarkit",
     label: "RADARKit",
     url: "https://radarkit.radarcharts.net",
@@ -717,6 +723,13 @@ export const EXTERNAL_DESTINATIONS = [
 /* ------------------------------------------------------------------ */
 
 export const ALL_ROUTES: RouteEntry[] = [...ENVIRONMENT_ROUTES, ...APPLICATION_ROUTES];
+
+/** Resolve the most specific declared route for a browser pathname. */
+export function routeEntryForPath(pathname: string): RouteEntry | undefined {
+  return [...ALL_ROUTES]
+    .filter((route) => route.path.startsWith("/") && pathname.startsWith(route.path))
+    .sort((a, b) => b.path.length - a.path.length)[0];
+}
 
 export function routesForRoom(roomId: RoomId): RouteEntry[] {
   return ALL_ROUTES.filter((r) => r.roomId === roomId);

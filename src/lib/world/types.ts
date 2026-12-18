@@ -92,7 +92,7 @@ export interface ArrivalPose {
  *                                                                  active
  */
 export type TransitionState =
-  "idle" | "requested" | "entering" | "arriving" | "active" | "leaving" | "cancelled";
+  "idle" | "preparing" | "transitioning" | "active" | "returning" | "recovering" | "error";
 
 export interface TransitionRequest {
   /** Where the visitor wants to go. */

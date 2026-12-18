@@ -2,6 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { STUDIO_DOORWAYS, STUDIO_WALL_FRAMES, STUDIO_WINDOWS } from "./hallwayRegistry";
 import { ROOMS, ROOM_ORDER } from "./environment/rooms";
+import { WINGS } from "./environment/wings";
 
 /**
  * WS-1 replaced the hardcoded hallway anchor list with a projection of the
@@ -29,23 +30,38 @@ test("every projected door keeps its registry identity", () => {
   }
 });
 
-test("twin-door wing hallways point to their exact 2 doors", () => {
+test("wing hallways point to every configured branch door", () => {
   const wings = STUDIO_DOORWAYS.filter((d) => d.entryKind === "wing");
   assert.ok(wings.length > 0, "no wing doors projected");
   for (const wing of wings) {
     assert.ok(wing.branchDoors, `${wing.title} is a wing but has no branch doors`);
-    assert.equal(wing.branchDoors.length, 2);
-    assert.equal(wing.subRooms.length, 2);
+    const source = WINGS.find((candidate) => candidate.title === wing.title);
+    assert.ok(source, `${wing.title} has no source wing`);
+    assert.equal(wing.branchDoors.length, source.doors.length);
+    assert.equal(wing.subRooms.length, source.doors.length);
   }
 });
 
-test("the RADARKit wing points at the workspace and the media room", () => {
-  const radarKitWing = STUDIO_DOORWAYS.find((d) => d.title === "RADARKit & The RADARRoom");
-  assert.ok(radarKitWing && radarKitWing.entryKind === "wing" && radarKitWing.branchDoors);
-  assert.equal(radarKitWing.branchDoors[0].label, "RADARKit");
-  assert.equal(radarKitWing.branchDoors[0].to, "/distribution");
-  assert.equal(radarKitWing.branchDoors[1].label, "The RADARRoom");
-  assert.equal(radarKitWing.branchDoors[1].to, "/media");
+test("the Distribution wing keeps RADARKit inside Distribution Services", () => {
+  const distributionWing = STUDIO_DOORWAYS.find((d) => d.title === "Distribution & The RADARRoom");
+  assert.ok(
+    distributionWing && distributionWing.entryKind === "wing" && distributionWing.branchDoors,
+  );
+  assert.equal(distributionWing.branchDoors[0].label, "Distribution Services");
+  assert.equal(distributionWing.branchDoors[0].to, "/distribution");
+  assert.equal(distributionWing.branchDoors[1].label, "The RADARRoom");
+  assert.equal(distributionWing.branchDoors[1].to, "/media");
+  assert.ok(!distributionWing.branchDoors.some((door) => door.label === "RADARKit"));
+});
+
+test("the Store/Hub projection carries all three configured doors", () => {
+  const storeHub = STUDIO_DOORWAYS.find((d) => d.title === "Store & Hub");
+  assert.ok(storeHub?.branchDoors);
+  assert.deepEqual(
+    storeHub.branchDoors.map((door) => door.label),
+    ["RADARStore", "RADAR Hub", "Distribution Services"],
+  );
+  assert.equal(storeHub.subRooms.length, 3);
 });
 
 test("a wing appears exactly once in the hallway", () => {

@@ -10,9 +10,9 @@
  * constructs one, which is what makes "one persistent renderer" enforceable
  * rather than aspirational.
  *
- * This is ADDITIVE. It does not replace route navigation or the door
- * animations — it models the lifecycle those already perform, so a later build
- * can drive them from one place instead of five.
+ * Route and renderer adapters drive this controller; they do not own competing
+ * environment state. The controller remains framework-independent so its
+ * transition rules can be verified without a browser.
  */
 
 import {
@@ -48,6 +48,7 @@ export class WorldController {
   constructor(options: WorldControllerOptions = {}) {
     const start = options.start ?? HOME_ENVIRONMENT;
     this.now = options.now ?? (() => Date.now());
+    for (const rt of Object.values(ENVIRONMENT_RUNTIME)) rt.lifecycle = "unmounted";
     this.state = {
       current: start,
       previous: null,
@@ -154,7 +155,7 @@ export class WorldController {
       via,
       isReturn: to === getEnvironmentRuntime(this.state.current).returnTo,
       nonce: ++this.nonce,
-      state: "requested",
+      state: to === getEnvironmentRuntime(this.state.current).returnTo ? "returning" : "preparing",
       from: this.state.current,
       startedAt: this.now(),
     };
@@ -170,6 +171,18 @@ export class WorldController {
   setTransitionState(state: TransitionState): void {
     const t = this.state.transition;
     if (!t) return;
+    const allowed: Record<TransitionState, TransitionState[]> = {
+      idle: [],
+      preparing: ["transitioning", "recovering", "error"],
+      transitioning: ["active", "returning", "recovering", "error"],
+      active: [],
+      returning: ["active", "recovering", "error"],
+      recovering: ["preparing", "active", "error"],
+      error: ["recovering"],
+    };
+    if (state === t.state || !allowed[t.state].includes(state)) {
+      throw new Error(`Invalid world transition: ${t.state} -> ${state}`);
+    }
     this.state.transition = { ...t, state };
     this.emit();
   }
@@ -186,6 +199,9 @@ export class WorldController {
     if (!t) return false;
     if (nonce !== undefined && nonce !== t.nonce) return false;
 
+    if (t.state !== "transitioning" && t.state !== "returning" && t.state !== "active") {
+      return false;
+    }
     const from = t.from;
     const to = t.to;
 
@@ -210,9 +226,11 @@ export class WorldController {
     ENVIRONMENT_RUNTIME[t.to].lifecycle = "unmounted";
     this.state = {
       ...this.state,
-      transition: null,
+      transition: { ...t, state: "recovering" },
       locked: false,
     };
+    this.emit();
+    this.state = { ...this.state, transition: null };
     this.emit();
   }
 

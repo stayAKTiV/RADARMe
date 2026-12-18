@@ -11,26 +11,11 @@ import {
   type CelestialWaypoint,
 } from "@/lib/universeMath";
 import { createLunarUniverseTextures } from "./universeTextures";
+import { configureSharedRenderer, useSharedWorldRenderer } from "@/lib/world/SharedWorldRenderer";
 
 const radarmusicRoom = ROOMS.radarmusic;
 
 const _projVec = new THREE.Vector3();
-
-function detectSoftwareWebGL(): boolean {
-  if (typeof document === "undefined") return false;
-  try {
-    const probe = document.createElement("canvas");
-    const gl = probe.getContext("webgl2") || probe.getContext("webgl");
-    if (!gl) return true;
-    const ext = gl.getExtension("WEBGL_debug_renderer_info");
-    const param = ext ? ext.UNMASKED_RENDERER_WEBGL : gl.RENDERER;
-    const gpu = String(gl.getParameter(param) ?? "");
-    gl.getExtension("WEBGL_lose_context")?.loseContext();
-    return /SwiftShader|llvmpipe|softpipe|Software|Basic Render/i.test(gpu);
-  } catch {
-    return false;
-  }
-}
 
 function baseCameraZ(width: number, height: number): number {
   const aspect = width / Math.max(1, height);
@@ -77,6 +62,7 @@ export function RadarMusicUniverseStage() {
 
 function RadarMusicUniverseCanvas() {
   const mountRef = useRef<HTMLDivElement | null>(null);
+  const sharedWorld = useSharedWorldRenderer();
   const waypointElRefs = useRef<Record<string, HTMLDivElement | null>>({});
   const [activeStarId, setActiveStarId] = useState<string>(CELESTIAL_WAYPOINTS[0].id);
   const activeStarIdRef = useRef<string>(CELESTIAL_WAYPOINTS[0].id);
@@ -95,7 +81,6 @@ function RadarMusicUniverseCanvas() {
     const container = mountRef.current;
     if (!container) return;
 
-    const isSoftwareGl = detectSoftwareWebGL();
     const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
     const width = container.clientWidth || window.innerWidth;
@@ -108,18 +93,12 @@ function RadarMusicUniverseCanvas() {
     const camera = new THREE.PerspectiveCamera(42, width / height, 0.1, 260);
     camera.position.set(0, 0.12, initCamZ);
 
-    const renderer = new THREE.WebGLRenderer({
-      antialias: !isSoftwareGl,
-      powerPreference: "high-performance",
-      alpha: false,
-    });
-    renderer.outputColorSpace = THREE.SRGBColorSpace;
-    renderer.toneMapping = THREE.ACESFilmicToneMapping;
+    const renderer = sharedWorld.renderer as THREE.WebGLRenderer;
+    if (!renderer) return;
+    sharedWorld.attachCanvas(container);
+    configureSharedRenderer(renderer, "radarmusic");
     renderer.toneMappingExposure = 1.08;
-    renderer.setPixelRatio(isSoftwareGl ? 1 : Math.min(window.devicePixelRatio, 2));
     renderer.setSize(width, height);
-    container.innerHTML = "";
-    container.appendChild(renderer.domElement);
 
     const maxAnisotropy = Math.min(8, renderer.capabilities.getMaxAnisotropy() || 1);
     const textures = createLunarUniverseTextures(maxAnisotropy);
@@ -283,7 +262,6 @@ function RadarMusicUniverseCanvas() {
     let lastX = 0;
     let lastY = 0;
     let disposed = false;
-    let frameId = 0;
     let renderBusy = false;
     let renderDirty = false;
     let lastClock = performance.now();
@@ -317,35 +295,6 @@ function RadarMusicUniverseCanvas() {
       }
     };
 
-    function afterDraw(cb: () => void) {
-      if (disposed) return;
-      try {
-        const gl = renderer.getContext() as WebGL2RenderingContext;
-        if (!gl || typeof gl.fenceSync !== "function") {
-          frameId = window.setTimeout(cb, 80);
-          return;
-        }
-        const sync = gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE, 0);
-        gl.flush();
-        const poll = () => {
-          if (disposed) {
-            if (sync) gl.deleteSync(sync);
-            return;
-          }
-          const state = sync ? gl.getSyncParameter(sync, gl.SYNC_STATUS) : gl.SIGNALED;
-          if (state === gl.UNSIGNALED) {
-            frameId = window.setTimeout(poll, 8);
-          } else {
-            if (sync) gl.deleteSync(sync);
-            frameId = window.setTimeout(cb, 80);
-          }
-        };
-        frameId = window.setTimeout(poll, 8);
-      } catch {
-        frameId = window.setTimeout(cb, 80);
-      }
-    }
-
     const applyCameraAndRender = (dt: number) => {
       const k = 1 - Math.exp(-7.5 * dt);
       currentYaw += (targetYaw - currentYaw) * k;
@@ -360,7 +309,7 @@ function RadarMusicUniverseCanvas() {
       );
       camera.lookAt(0, 0, 0);
 
-      if (!reducedMotion && !isSoftwareGl) {
+      if (!reducedMotion) {
         moonMesh.rotation.y += dt * 0.022;
       }
 
@@ -376,34 +325,25 @@ function RadarMusicUniverseCanvas() {
 
     const requestRender = () => {
       if (disposed) return;
-      if (renderBusy) {
-        renderDirty = true;
-        return;
-      }
-      renderBusy = true;
-      frameId = requestAnimationFrame(() => {
-        if (disposed) return;
-        renderDirty = false;
-        const now = performance.now();
-        const dt = Math.min(0.08, Math.max(0.001, (now - lastClock) / 1000));
-        lastClock = now;
-
-        const unsettled = applyCameraAndRender(dt);
-        const done = () => {
-          renderBusy = false;
-          if (!disposed && (renderDirty || unsettled || (!isSoftwareGl && !reducedMotion))) {
-            requestRender();
-          }
-        };
-        if (isSoftwareGl) afterDraw(done);
-        else done();
-      });
+      renderDirty = true;
     };
+
+    const hostFrame = (now: number) => {
+      if (disposed || renderBusy) return;
+      renderBusy = true;
+      renderDirty = false;
+      const dt = Math.min(0.08, Math.max(0.001, (now - lastClock) / 1000));
+      lastClock = now;
+      applyCameraAndRender(dt);
+      renderBusy = false;
+    };
+
+    const unregisterFrameLoop = sharedWorld.registerFrameLoop(hostFrame);
 
     requestRenderRef.current = requestRender;
 
     applyCameraAndRender(0.016);
-    if (!isSoftwareGl && !reducedMotion) {
+    if (!reducedMotion) {
       requestRender();
     }
 
@@ -447,8 +387,6 @@ function RadarMusicUniverseCanvas() {
 
     const onContextLost = (e: Event) => {
       e.preventDefault();
-      cancelAnimationFrame(frameId);
-      clearTimeout(frameId);
     };
 
     const domEl = renderer.domElement;
@@ -461,9 +399,8 @@ function RadarMusicUniverseCanvas() {
 
     return () => {
       disposed = true;
+      unregisterFrameLoop();
       requestRenderRef.current = null;
-      cancelAnimationFrame(frameId);
-      clearTimeout(frameId);
       domEl.removeEventListener("pointerdown", onPointerDown);
       window.removeEventListener("pointermove", onPointerMove);
       window.removeEventListener("pointerup", onPointerUp);
@@ -472,10 +409,9 @@ function RadarMusicUniverseCanvas() {
       domEl.removeEventListener("webglcontextlost", onContextLost);
       for (const d of disposables) d.dispose();
       textures.dispose();
-      renderer.dispose();
-      container.innerHTML = "";
+      sharedWorld.detachCanvas(container);
     };
-  }, []);
+  }, [sharedWorld]);
 
   return (
     <section
@@ -500,7 +436,7 @@ function RadarMusicUniverseCanvas() {
         </h1>
       </header>
 
-      {/* Five Real Celestial Star Waypoints projected directly onto WebGL star coordinates */}
+      {/* Six Real Celestial Star Waypoints projected directly onto WebGL star coordinates */}
       <div className="pointer-events-none absolute inset-0 z-10 overflow-hidden">
         {CELESTIAL_WAYPOINTS.map((star) => {
           const isActive = activeStar.id === star.id;
@@ -537,7 +473,11 @@ function RadarMusicUniverseCanvas() {
                 />
                 <span
                   aria-hidden="true"
-                  className={`pointer-events-none absolute left-1/2 top-5 -translate-x-1/2 whitespace-nowrap rounded-full border border-white/15 bg-black/70 px-2 py-1 font-mono text-[9px] uppercase tracking-[0.12em] text-white/85 shadow-lg transition-opacity ${isActive ? "opacity-100" : "opacity-0 group-hover:opacity-100 group-focus-visible:opacity-100"}`}
+                  className={`pointer-events-none absolute left-1/2 top-5 -translate-x-1/2 whitespace-nowrap rounded-full border bg-black/70 px-2 py-1 font-mono text-[9px] uppercase tracking-[0.12em] shadow-lg transition-colors ${
+                    isActive
+                      ? "border-white/40 bg-black/85 text-white"
+                      : "border-white/15 text-white/85"
+                  }`}
                 >
                   {star.label}
                 </span>

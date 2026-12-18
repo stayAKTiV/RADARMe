@@ -24,11 +24,26 @@ import { useStudioFrame } from "@/components/layout/StudioFrameContext";
 import { type StudioDoorway } from "@/config/hallwayRegistry";
 import { studioAudio, type StudioAudioSnapshot } from "@/lib/studioAudio";
 import { useTheme, type ThemeMode } from "@/lib/theme";
+import { routeEntryForPath } from "@/config/environment/routeMap";
+import { useWorldController } from "@/lib/world/WorldControllerContext";
 
 // three.js is ~1 MB. The wing passage is only mounted when a visitor walks into
 // a wing, so it is split out of the entry chunk and fetched on demand.
 const WingPassage3D = lazy(() =>
   import("@/components/hallway/WingPassage3D").then((m) => ({ default: m.WingPassage3D })),
+);
+
+// The RADAR Hub GL stage (Room 04) is the same story: it pulls three.js, so it
+// is fetched only when the visitor is actually on /hub. The hallway and the
+// DOM routes never pay for it at entry.
+const RadarHubStage = lazy(() =>
+  import("@/components/rooms/RadarHubStage").then((m) => ({ default: m.RadarHubStage })),
+);
+
+// The MotherLand GL stage (Room 06) follows the same pattern: fetched only on
+// the exact /motherland route; /motherland/* subroutes stay DOM pages.
+const MotherLandStage = lazy(() =>
+  import("@/components/rooms/MotherLandStage").then((m) => ({ default: m.MotherLandStage })),
 );
 
 /**
@@ -62,6 +77,7 @@ function StudioAppFrame({ children }: { children: ReactNode }) {
   const router = useRouter();
   const pathname = useRouterState({ select: (s) => s.location.pathname });
   const { theme, mode, setMode } = useTheme();
+  const world = useWorldController();
   const {
     menuOpen,
     setMenuOpen,
@@ -77,12 +93,18 @@ function StudioAppFrame({ children }: { children: ReactNode }) {
   const [wingEntering, setWingEntering] = useState(false);
 
   const isHallwayHome = pathname === "/";
+  // Phase Three: the RADAR Hub room is a registry-driven GL stage mounted on
+  // the exact /hub route. /hub/* subroutes stay DOM application pages.
+  const isRadarHubRoom = pathname === "/hub";
+  const isMotherLandRoom = pathname === "/motherland";
   const isFullBleedRoute =
     isHallwayHome ||
     pathname === "/remradar" ||
     pathname === "/radarmusic" ||
     pathname === "/media" ||
-    pathname === "/market";
+    pathname === "/market" ||
+    isRadarHubRoom ||
+    isMotherLandRoom;
   const isDaylight = theme === "light";
 
   useEffect(() => {
@@ -126,10 +148,12 @@ function StudioAppFrame({ children }: { children: ReactNode }) {
       }
       setActiveWing(null);
       if (doorway.route) {
+        const destination = routeEntryForPath(doorway.route);
+        if (destination && !world.requestTransition(destination.roomId, doorway.id)) return;
         void router.navigate({ to: doorway.route });
       }
     },
-    [router, setActiveWing, setMapOpen, setMenuOpen],
+    [router, setActiveWing, setMapOpen, setMenuOpen, world],
   );
 
   const handleEnterRouteFromWing = useCallback(
@@ -137,9 +161,11 @@ function StudioAppFrame({ children }: { children: ReactNode }) {
       setActiveWing(null);
       setMapOpen(false);
       setMenuOpen(false);
+      const destination = routeEntryForPath(route);
+      if (destination && !world.requestTransition(destination.roomId, "wing-passage")) return;
       void router.navigate({ to: route });
     },
-    [router, setActiveWing, setMapOpen, setMenuOpen],
+    [router, setActiveWing, setMapOpen, setMenuOpen, world],
   );
 
   const handleSwitchToHallway = useCallback(() => {
@@ -168,7 +194,15 @@ function StudioAppFrame({ children }: { children: ReactNode }) {
         id="main-content"
         className={isFullBleedRoute ? "h-full w-full" : "studio-room-viewport"}
       >
-        {isFullBleedRoute ? (
+        {isRadarHubRoom ? (
+          <Suspense fallback={null}>
+            <RadarHubStage />
+          </Suspense>
+        ) : isMotherLandRoom ? (
+          <Suspense fallback={null}>
+            <MotherLandStage />
+          </Suspense>
+        ) : isFullBleedRoute ? (
           children
         ) : (
           <div className="studio-room-scroll">

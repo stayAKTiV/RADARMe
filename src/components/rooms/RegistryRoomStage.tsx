@@ -1,4 +1,4 @@
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import * as THREE from "three";
 import { useNavigate } from "@tanstack/react-router";
 import { ErrorBoundary } from "@/components/ErrorBoundary";
@@ -6,6 +6,8 @@ import { ROOMS } from "@/config/environment/rooms";
 import type { Destination, EnvironmentRoom, RoomId } from "@/config/environment/types";
 import { useTheme } from "@/lib/theme";
 import { createRoomTextureQueue } from "./roomTextureQueue";
+import { configureSharedRenderer, useSharedWorldRenderer } from "@/lib/world/SharedWorldRenderer";
+import { useWorldController } from "@/lib/world/WorldControllerContext";
 
 /**
  * RegistryRoomStage — the L1 environment layer, rendered from data.
@@ -20,22 +22,6 @@ const HEX_RE = /^#[0-9a-fA-F]{6}$/;
 
 function safeAccent(hex: string): string {
   return HEX_RE.test(hex) ? hex : "#d9a441";
-}
-
-function detectSoftwareWebGL(): boolean {
-  if (typeof document === "undefined") return false;
-  try {
-    const probe = document.createElement("canvas");
-    const gl = probe.getContext("webgl2") || probe.getContext("webgl");
-    if (!gl) return true;
-    const ext = gl.getExtension("WEBGL_debug_renderer_info");
-    const param = ext ? ext.UNMASKED_RENDERER_WEBGL : gl.RENDERER;
-    const gpu = String(gl.getParameter(param) ?? "");
-    gl.getExtension("WEBGL_lose_context")?.loseContext();
-    return /SwiftShader|llvmpipe|softpipe|Software|Basic Render/i.test(gpu);
-  } catch {
-    return false;
-  }
 }
 
 function makeCanvas(w: number, h: number): [HTMLCanvasElement, CanvasRenderingContext2D] {
@@ -130,6 +116,8 @@ export function RegistryRoomStage({ roomId }: { roomId: RoomId }) {
 
 function RegistryRoomGL({ room }: { room: EnvironmentRoom }) {
   const mountRef = useRef<HTMLDivElement | null>(null);
+  const sharedWorld = useSharedWorldRenderer();
+  const world = useWorldController();
   const navigate = useNavigate();
   const navigateRef = useRef(navigate);
   useEffect(() => {
@@ -140,12 +128,19 @@ function RegistryRoomGL({ room }: { room: EnvironmentRoom }) {
   useEffect(() => {
     themeRef.current = theme;
   }, [theme]);
+  const [reducedMotion, setReducedMotion] = useState(false);
+  useEffect(() => {
+    const media = window.matchMedia("(prefers-reduced-motion: reduce)");
+    const sync = () => setReducedMotion(media.matches);
+    sync();
+    media.addEventListener("change", sync);
+    return () => media.removeEventListener("change", sync);
+  }, []);
 
   useEffect(() => {
     const container = mountRef.current;
     if (!container) return;
 
-    const isSoftwareGl = detectSoftwareWebGL();
     const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     const day = room.lighting.followsDeviceTheme && themeRef.current === "light";
     const accent = safeAccent(room.lighting.accentHex || room.accentHex);
@@ -161,18 +156,12 @@ function RegistryRoomGL({ room }: { room: EnvironmentRoom }) {
     const camera = new THREE.PerspectiveCamera(56, width / height, 0.1, 80);
     camera.rotation.order = "YXZ";
 
-    const renderer = new THREE.WebGLRenderer({
-      antialias: !isSoftwareGl,
-      powerPreference: "high-performance",
-      alpha: false,
-    });
-    renderer.outputColorSpace = THREE.SRGBColorSpace;
-    renderer.toneMapping = THREE.ACESFilmicToneMapping;
+    const renderer = sharedWorld.renderer as THREE.WebGLRenderer;
+    if (!renderer) return;
+    sharedWorld.attachCanvas(container);
+    configureSharedRenderer(renderer, room.id);
     renderer.toneMappingExposure = day ? 1.0 : 1.12;
-    renderer.setPixelRatio(isSoftwareGl ? 1 : Math.min(window.devicePixelRatio, 2));
     renderer.setSize(width, height);
-    container.innerHTML = "";
-    container.appendChild(renderer.domElement);
 
     if (room.lighting.atmosphere > 0.05) {
       scene.fog = new THREE.Fog(bgColor, 9, Math.max(12, 30 - room.lighting.atmosphere * 14));
@@ -464,7 +453,10 @@ function RegistryRoomGL({ room }: { room: EnvironmentRoom }) {
     }
 
     // ---- Entry glide: door opens, you walk in, it shuts behind you ----
-    const ENTRY_MS = reducedMotion ? 0 : 2600;
+    // A returning visitor with a saved controller camera re-enters at the pose
+    // they left, so the room does not replay the arrival beat over them.
+    const savedCamera = world.getState().cameras[room.id] ?? null;
+    const ENTRY_MS = savedCamera || reducedMotion ? 0 : 2600;
     const REST_Z = 3.35;
     const START_Z = 10.5;
     const DOOR_OPEN = -1.35;
@@ -476,7 +468,13 @@ function RegistryRoomGL({ room }: { room: EnvironmentRoom }) {
     doorLeaf.position.set(0.83, 1.2, 0);
     doorPivot.add(doorLeaf);
     if (entryT >= 1) {
-      camera.position.set(0, 1.62, REST_Z);
+      if (savedCamera) {
+        camera.position.set(savedCamera.position.x, savedCamera.position.y, savedCamera.position.z);
+        camera.fov = savedCamera.fov;
+        camera.updateProjectionMatrix();
+      } else {
+        camera.position.set(0, 1.62, REST_Z);
+      }
       doorPivot.rotation.y = 0;
     } else {
       camera.position.set(0, 1.62, START_Z);
@@ -484,10 +482,10 @@ function RegistryRoomGL({ room }: { room: EnvironmentRoom }) {
     }
     let entryDone = entryT >= 1;
 
-    let yaw = 0;
-    let pitch = 0;
-    let targetYaw = 0;
-    let targetPitch = 0;
+    let yaw = savedCamera?.yaw ?? 0;
+    let pitch = savedCamera?.pitch ?? 0;
+    let targetYaw = yaw;
+    let targetPitch = pitch;
     let dragging = false;
     let downX = 0;
     let downY = 0;
@@ -495,7 +493,6 @@ function RegistryRoomGL({ room }: { room: EnvironmentRoom }) {
     let lastX = 0;
     let lastY = 0;
     let disposed = false;
-    let frameId = 0;
     let hoveredIndex = -1;
     const start = performance.now();
     const clock = new THREE.Clock();
@@ -598,21 +595,38 @@ function RegistryRoomGL({ room }: { room: EnvironmentRoom }) {
 
     const onContextLost = (e: Event) => {
       e.preventDefault();
-      cancelAnimationFrame(frameId);
+    };
+
+    // Escape always returns to the room's declared `returnTo`. A visitor is
+    // never trapped in a registry room, and the destination comes from the
+    // registry rather than a hardcoded route.
+    const returnRoute = ROOMS[room.returnTo]?.route;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key !== "Escape") return;
+      const target = e.target as HTMLElement | null;
+      if (
+        target?.isContentEditable ||
+        target instanceof HTMLInputElement ||
+        target instanceof HTMLTextAreaElement ||
+        target instanceof HTMLSelectElement
+      )
+        return;
+      if (!returnRoute || returnRoute === room.route) return;
+      e.preventDefault();
+      void navigateRef.current({ to: returnRoute });
     };
 
     const domEl = renderer.domElement;
     domEl.addEventListener("pointerdown", onPointerDown);
     window.addEventListener("pointermove", onPointerMove);
     window.addEventListener("pointerup", onPointerUp);
+    window.addEventListener("keydown", onKeyDown);
     window.addEventListener("resize", onResize);
     domEl.addEventListener("webglcontextlost", onContextLost);
 
-    const tick = () => {
+    const tick = (now: number) => {
       if (disposed) return;
-      frameId = requestAnimationFrame(tick);
       const dt = Math.min(0.08, Math.max(0.001, clock.getDelta()));
-      const now = performance.now();
 
       if (!entryDone) {
         entryT = Math.min(1, (now - start) / ENTRY_MS);
@@ -640,16 +654,25 @@ function RegistryRoomGL({ room }: { room: EnvironmentRoom }) {
 
       renderer.render(scene, camera);
     };
-    tick();
+    const unregisterFrameLoop = sharedWorld.registerFrameLoop(tick);
 
     return () => {
       disposed = true;
+      unregisterFrameLoop();
       // Stop the pool: queued loads never start, in-flight ones are ignored.
       texQueue.cancel();
-      cancelAnimationFrame(frameId);
+      if (entryDone) {
+        world.setCamera(room.id, {
+          yaw,
+          pitch,
+          position: { x: camera.position.x, y: camera.position.y, z: camera.position.z },
+          fov: camera.fov,
+        });
+      }
       domEl.removeEventListener("pointerdown", onPointerDown);
       window.removeEventListener("pointermove", onPointerMove);
       window.removeEventListener("pointerup", onPointerUp);
+      window.removeEventListener("keydown", onKeyDown);
       window.removeEventListener("resize", onResize);
       domEl.removeEventListener("webglcontextlost", onContextLost);
       const seen = new Set<THREE.BufferGeometry>();
@@ -667,16 +690,16 @@ function RegistryRoomGL({ room }: { room: EnvironmentRoom }) {
       });
       mats.forEach((m) => m.dispose());
       for (const tex of loadedTextures) tex.dispose();
-      renderer.dispose();
-      container.innerHTML = "";
+      sharedWorld.detachCanvas(container);
     };
-  }, [room]);
+  }, [room, sharedWorld, world]);
 
   return (
     <section
       aria-label={room.title}
       className="fixed inset-0 overflow-hidden bg-[#0a0908] select-none"
       data-testid={"registry-room-stage-" + room.id}
+      data-reduced-motion={reducedMotion ? "true" : "false"}
     >
       <div
         ref={mountRef}

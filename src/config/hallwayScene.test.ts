@@ -10,6 +10,7 @@ import {
   sceneAnchors,
 } from "./hallwayScene";
 import { ROOMS, ROOM_ORDER } from "./environment/rooms";
+import { GALLERY_ASSET_SHORTFALL, HALLWAY_WALL_IMAGES } from "./hallwayWallArt";
 
 const scene = buildHallwayScene();
 
@@ -77,12 +78,12 @@ test("every window sits on the inner wall", () => {
 });
 
 /* ------------------------------------------------------------------ */
-/* Rule 3 — three wall images, then a door                             */
+/* Rule 3 — four wall images, then a door                              */
 /* ------------------------------------------------------------------ */
 
-test("each bay carries exactly three wall images before its door", () => {
-  assert.equal(FRAMES_PER_BAY, 3);
-  assert.equal(UNITS_PER_BAY, 4);
+test("each bay carries exactly four wall images before its door", () => {
+  assert.equal(FRAMES_PER_BAY, 4);
+  assert.equal(UNITS_PER_BAY, 5);
 
   for (const door of scene.doors) {
     const bayFrames = scene.frames.filter((f) => f.bayIndex === door.bayIndex);
@@ -112,6 +113,29 @@ test("wall images carry supplied-set metadata", () => {
   for (const frame of scene.frames) {
     assert.ok(frame.title.length > 0);
     assert.ok(frame.era.includes("OWNER WALL SET"));
+  }
+});
+
+test("the hallway has one two-position information board per destination bay", () => {
+  assert.equal(scene.boards.length, scene.doors.length);
+  assert.equal(scene.boards.length, 5);
+  assert.equal(new Set(scene.boards.map((board) => board.id)).size, scene.boards.length);
+  for (const board of scene.boards) {
+    assert.equal(board.kind, "board");
+    assert.equal(board.side, "outer");
+    assert.ok(board.leftLabel.length > 0);
+    assert.ok(board.leftText.length > 0);
+    assert.ok(board.rightLabel.length > 0);
+    assert.ok(board.rightText.length > 0);
+    assert.ok(scene.doors.some((door) => door.bayIndex === board.bayIndex));
+  }
+});
+
+test("the Phase 1 gallery exposes twenty unique frame slots", () => {
+  assert.equal(scene.frames.length, 20);
+  assert.equal(new Set(scene.frames.map((frame) => frame.id)).size, 20);
+  for (const door of scene.doors) {
+    assert.equal(scene.frames.filter((frame) => frame.bayIndex === door.bayIndex).length, 4);
   }
 });
 
@@ -171,4 +195,22 @@ test("door openings never overlap", () => {
 test("sceneAnchors returns every door and every frame", () => {
   const anchors = sceneAnchors(scene);
   assert.equal(anchors.length, scene.doors.length + scene.frames.length);
+});
+
+test("every hung frame carries an approved owner asset, and the shortfall is declared", () => {
+  const approved = new Set(HALLWAY_WALL_IMAGES.map((img) => img.src));
+  for (const frame of scene.frames) {
+    assert.ok(approved.has(frame.imageUrl), `${frame.id} hangs an unapproved asset`);
+  }
+  // The brief wants 20 unique assets; 9 exist. The shortfall must stay
+  // declared and honest rather than silently cycling.
+  assert.equal(GALLERY_ASSET_SHORTFALL.approvedAssets, HALLWAY_WALL_IMAGES.length);
+  assert.equal(
+    GALLERY_ASSET_SHORTFALL.requiredUniqueAssets - GALLERY_ASSET_SHORTFALL.approvedAssets,
+    GALLERY_ASSET_SHORTFALL.missingAssets,
+  );
+  assert.ok(
+    GALLERY_ASSET_SHORTFALL.missingAssets > 0,
+    "update the declaration when the owner supplies the missing assets",
+  );
 });

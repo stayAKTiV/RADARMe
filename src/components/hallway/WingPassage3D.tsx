@@ -6,6 +6,7 @@ import { getWingDoorLayout } from "@/lib/doorwayGeometry";
 import { createArchitecturalDoorSignTexture } from "./hallwayTextures";
 import { useSharedWorldRenderer } from "@/lib/world/SharedWorldRendererContext";
 import { configureSharedRenderer } from "@/lib/world/rendererConfig";
+import { createPbrSurface } from "@/lib/world/roomMaterials";
 
 interface WingPassage3DProps {
   wing: StudioDoorway;
@@ -206,14 +207,19 @@ function WingPassageGL({
     wallTex.repeat.set(2, 1);
     wallTex.colorSpace = THREE.SRGBColorSpace;
 
-    const [floorCanvas, floorCtx] = makeCanvas(256, 256);
-    floorCtx.fillStyle = isDark ? "#090b10" : "#241f1a";
-    floorCtx.fillRect(0, 0, 256, 256);
-    speckle(floorCtx, 256, 256, 1400, 0.07);
-    const floorTex = new THREE.CanvasTexture(floorCanvas);
-    floorTex.wrapS = floorTex.wrapT = THREE.RepeatWrapping;
-    floorTex.repeat.set(3, 10);
-    floorTex.colorSpace = THREE.SRGBColorSpace;
+    // Authored parquet floor (albedo + normal + roughness) replaces the
+    // procedural canvas floor; the tint keeps the wing's dark/light palette.
+    const floorSurface = createPbrSurface(
+      "parquet",
+      {
+        color: isDark ? 0x5d5149 : 0x8f745d,
+        repeat: [3, 10],
+        normalScale: 0.7,
+        roughness: 0.86,
+        metalness: 0.08,
+      },
+      renderer.capabilities.getMaxAnisotropy(),
+    );
 
     // ---- Materials ----
     const wallMat = new THREE.MeshStandardMaterial({
@@ -222,12 +228,7 @@ function WingPassageGL({
       roughness: 0.9,
       metalness: 0.02,
     });
-    const floorMat = new THREE.MeshStandardMaterial({
-      map: floorTex,
-      color: isDark ? 0x5d5149 : 0x8f745d,
-      roughness: 0.86,
-      metalness: 0.08,
-    });
+    const floorMat = floorSurface.material;
     const trimMat = new THREE.MeshStandardMaterial({
       color: isDark ? 0x171a21 : 0x3a3028,
       roughness: 0.58,
@@ -794,7 +795,7 @@ function WingPassageGL({
       });
       mats.forEach((m) => m.dispose());
       wallTex.dispose();
-      floorTex.dispose();
+      floorSurface.dispose();
       bannerTextures.forEach((texture) => texture.dispose());
       sharedWorld.detachCanvas(container);
     };

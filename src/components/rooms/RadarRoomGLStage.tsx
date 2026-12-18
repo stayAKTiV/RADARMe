@@ -5,6 +5,7 @@ import { ErrorBoundary } from "@/components/ErrorBoundary";
 import { useWorldController } from "@/lib/world/WorldControllerHooks";
 import { useSharedWorldRenderer } from "@/lib/world/SharedWorldRendererContext";
 import { configureSharedRenderer } from "@/lib/world/rendererConfig";
+import { applyRoomEnvironment, createPbrSurface } from "@/lib/world/roomMaterials";
 
 type RoomPropId = "tv" | "vinyl" | "boombox" | "telephone" | "portrait";
 
@@ -205,12 +206,29 @@ function RadarRoomGLCanvas() {
     renderer.setSize(width, height);
 
     const textures = buildRoomTextures();
+    const anisotropy = renderer.capabilities.getMaxAnisotropy();
+    const wallSurface = createPbrSurface(
+      "plaster",
+      { color: 0x8a7a5c, repeat: [4, 2], normalScale: 0.8 },
+      anisotropy,
+    );
+    const floorSurface = createPbrSurface(
+      "parquet",
+      { color: 0x6b4a2c, repeat: [7, 8], normalScale: 0.7 },
+      anisotropy,
+    );
+    const rugSurface = createPbrSurface(
+      "terrazzo",
+      { color: 0xc79a3e, repeat: [3, 4], normalScale: 0.5, roughness: 1 },
+      anisotropy,
+    );
+    const env = applyRoomEnvironment(scene, renderer, "studio_night", 0.6);
     const propMeshes: THREE.Mesh[] = [];
     const propGroups: Partial<Record<RoomPropId, THREE.Group>> = {};
 
     // ---- Materials ----
-    const wallMat = new THREE.MeshStandardMaterial({ map: textures.wallTex, roughness: 0.95 });
-    const floorMat = new THREE.MeshStandardMaterial({ map: textures.floorTex, roughness: 0.98 });
+    const wallMat = wallSurface.material;
+    const floorMat = floorSurface.material;
     const trimMat = new THREE.MeshStandardMaterial({ color: 0x241f19, roughness: 0.7 });
     const darkMetalMat = new THREE.MeshStandardMaterial({
       color: 0x57534e,
@@ -257,10 +275,7 @@ function RadarRoomGLCanvas() {
     ceiling.position.y = 3.4;
     scene.add(ceiling);
 
-    const rug = new THREE.Mesh(
-      new THREE.PlaneGeometry(6.2, 7.6),
-      new THREE.MeshStandardMaterial({ map: textures.rugTex, roughness: 1 }),
-    );
+    const rug = new THREE.Mesh(new THREE.PlaneGeometry(6.2, 7.6), rugSurface.material);
     rug.rotation.x = -Math.PI / 2;
     rug.position.set(0.3, 0.012, -0.8);
     scene.add(rug);
@@ -701,6 +716,10 @@ function RadarRoomGLCanvas() {
         }
       });
       mats.forEach((m) => m.dispose());
+      wallSurface.dispose();
+      floorSurface.dispose();
+      rugSurface.dispose();
+      env.dispose();
       textures.wallTex.dispose();
       textures.floorTex.dispose();
       textures.rugTex.dispose();

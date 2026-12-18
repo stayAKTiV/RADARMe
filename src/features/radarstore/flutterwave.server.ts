@@ -173,7 +173,7 @@ export function verifyWebhookHash(headerValue: string | null | undefined): boole
   if (headerValue.length !== expected.length) return false;
   let diff = 0;
   for (let i = 0; i < expected.length; i++) {
-    diff |= headerValue.charCodeAt(i) ^ expected.charCodeAt(i);
+    diff |= expected.charCodeAt(i) ^ headerValue.charCodeAt(i);
   }
   return diff === 0;
 }

@@ -110,7 +110,8 @@ export function hasCompletedPayment(data: WalletData, reference: string): boolea
 /** True when a completed debit already exists for this order reference. */
 export function hasCompletedOrderDebit(data: WalletData, orderReference: string): boolean {
   return data.entries.some(
-    (e) => e.orderReference === orderReference && e.status === "completed" && e.kind === "service_debit",
+    (e) =>
+      e.orderReference === orderReference && e.status === "completed" && e.kind === "service_debit",
   );
 }
 

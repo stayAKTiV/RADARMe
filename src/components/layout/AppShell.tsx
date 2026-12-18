@@ -8,11 +8,8 @@ import {
   Moon,
   Search,
   Settings,
-  SkipForward,
   Sun,
   UserRound,
-  Volume2,
-  VolumeX,
   X,
 } from "lucide-react";
 import { navFeatures, type FeatureIcon } from "@/features/registry";
@@ -22,7 +19,6 @@ import { StudioFloorplanMap } from "@/components/hallway/StudioFloorplanMap";
 import { StudioFrameProvider } from "@/components/layout/StudioFrameProvider";
 import { useStudioFrame } from "@/components/layout/StudioFrameContext";
 import { type StudioDoorway } from "@/config/hallwayRegistry";
-import { studioAudio, type StudioAudioSnapshot } from "@/lib/studioAudio";
 import { useTheme, type ThemeMode } from "@/lib/theme";
 import { routeEntryForPath } from "@/config/environment/routeMap";
 import { useWorldController } from "@/lib/world/WorldControllerHooks";
@@ -89,7 +85,6 @@ function StudioAppFrame({ children }: { children: ReactNode }) {
     requestWalkToDoorway,
   } = useStudioFrame();
 
-  const [audioSnap, setAudioSnap] = useState<StudioAudioSnapshot>(() => studioAudio.getSnapshot());
   const [wingEntering, setWingEntering] = useState(false);
 
   const isHallwayHome = pathname === "/";
@@ -106,16 +101,6 @@ function StudioAppFrame({ children }: { children: ReactNode }) {
     isRadarHubRoom ||
     isMotherLandRoom;
   const isDaylight = theme === "light";
-
-  useEffect(() => {
-    const unsub = studioAudio.subscribe(setAudioSnap);
-    studioAudio.initAutoPlay();
-    return unsub;
-  }, []);
-
-  useEffect(() => {
-    studioAudio.setLocation(isHallwayHome && !activeWing && !mapOpen);
-  }, [isHallwayHome, activeWing, mapOpen]);
 
   const cycleThemeMode = useCallback(() => {
     const order: ThemeMode[] = ["system", "light", "dark"];
@@ -221,48 +206,8 @@ function StudioAppFrame({ children }: { children: ReactNode }) {
           <MochiCompanion />
         </div>
 
-        {/* Top-Right Expandable Studio Menu + Hallway Audio Control */}
+        {/* Top-Right Expandable Studio Menu */}
         <header className="studio-hallway-topbar" aria-label="Studio Controls">
-          <div className="studio-hallway-audio-pill" data-testid="studio-audio-control">
-            <button
-              type="button"
-              onClick={() => studioAudio.toggleMute()}
-              aria-label={
-                audioSnap.muted || !audioSnap.playing
-                  ? `Play Top10RADAR hallway soundtrack`
-                  : `Mute Top10RADAR hallway soundtrack`
-              }
-              className="studio-hallway-audio-btn"
-              data-testid="studio-audio-mute"
-            >
-              {audioSnap.muted || !audioSnap.playing ? (
-                <VolumeX size={14} aria-hidden />
-              ) : (
-                <Volume2 size={14} aria-hidden />
-              )}
-              <span className="studio-hallway-audio-title">
-                {audioSnap.muted || !audioSnap.playing
-                  ? "Sound Off"
-                  : audioSnap.source === "top10radar"
-                    ? audioSnap.ducked
-                      ? "Top10RADAR · Soft"
-                      : "Top10RADAR · YouTube"
-                    : audioSnap.ducked
-                      ? `${audioSnap.track.title} · Soft`
-                      : `${audioSnap.track.title} · Fallback`}
-              </span>
-            </button>
-            <button
-              type="button"
-              onClick={() => studioAudio.nextTrack(1)}
-              aria-label="Next studio playlist track"
-              className="studio-hallway-audio-next"
-              data-testid="studio-audio-next"
-            >
-              <SkipForward size={13} aria-hidden />
-            </button>
-          </div>
-
           <div className="studio-hallway-menu-wrap">
             <button
               type="button"

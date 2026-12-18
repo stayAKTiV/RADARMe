@@ -1,7 +1,6 @@
 import { useState } from "react";
 import { Link } from "@tanstack/react-router";
 import { ArrowUpRight, Disc3, MessageCircle, Radio, Tv } from "lucide-react";
-import { studioAudio } from "@/lib/studioAudio";
 
 type LoungePropId = "tv" | "vinyl" | "boombox" | "telephone" | "magazine";
 
@@ -13,7 +12,7 @@ interface LoungePropMeta {
   ctaLabel: string;
   to?: "/motherland/feed" | "/network/playlists" | "/network/discovery" | "/network/magazine";
   externalUrl?: string;
-  action?: "mochi" | "audio";
+  action?: "mochi";
 }
 
 const LOUNGE_PROPS: Record<LoungePropId, LoungePropMeta> = {
@@ -38,10 +37,9 @@ const LOUNGE_PROPS: Record<LoungePropId, LoungePropMeta> = {
     id: "boombox",
     title: "Stereo Boombox",
     tag: "Listening Deck",
-    detail: "Switch hallway soundtrack rotation or enter Listening Discovery across the network.",
+    detail: "Enter Listening Discovery across the network.",
     ctaLabel: "Open Discovery",
     to: "/network/discovery",
-    action: "audio",
   },
   telephone: {
     id: "telephone",
@@ -330,12 +328,9 @@ export function RadarRoomLoungeStage() {
             <rect x="822" y="346" width="34" height="44" fill="#09090b" />
           </g>
 
-          {/* Chrome Stereo Boombox (Bottom-Left Rug) -> Audio / Discovery Hotspot */}
+          {/* Chrome Stereo Boombox (Bottom-Left Rug) -> Discovery Hotspot */}
           <g
-            onClick={() => {
-              setSelectedProp("boombox");
-              studioAudio.nextTrack(1);
-            }}
+            onClick={() => setSelectedProp("boombox")}
             className="cursor-pointer"
           >
             <path
@@ -467,10 +462,7 @@ export function RadarRoomLoungeStage() {
 
         <button
           type="button"
-          onClick={() => {
-            setSelectedProp("boombox");
-            studioAudio.nextTrack(1);
-          }}
+          onClick={() => setSelectedProp("boombox")}
           aria-label="Inspect Boombox listening deck"
           style={{ left: "29%", top: "78%" }}
           className={`absolute -translate-x-1/2 -translate-y-1/2 rounded-full border px-2.5 py-1 text-[10px] font-semibold uppercase tracking-[0.18em] transition ${

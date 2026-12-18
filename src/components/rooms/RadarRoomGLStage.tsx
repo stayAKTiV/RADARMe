@@ -2,7 +2,6 @@ import { useEffect, useRef } from "react";
 import * as THREE from "three";
 import { useNavigate } from "@tanstack/react-router";
 import { ErrorBoundary } from "@/components/ErrorBoundary";
-import { studioAudio } from "@/lib/studioAudio";
 import { useWorldController } from "@/lib/world/WorldControllerHooks";
 import { useSharedWorldRenderer } from "@/lib/world/SharedWorldRendererContext";
 import { configureSharedRenderer } from "@/lib/world/rendererConfig";
@@ -14,7 +13,7 @@ interface RoomPropMeta {
   label: string;
   to?: string;
   externalUrl?: string;
-  action?: "mochi" | "audio";
+  action?: "mochi";
 }
 
 /**
@@ -28,7 +27,7 @@ const ROOM_PROPS: Record<RoomPropId, RoomPropMeta> = {
     externalUrl: "https://www.instagram.com/channel/Abb6oZ2Ug1FKhWyh/",
   },
   vinyl: { id: "vinyl", label: "STAY AKTIV vinyl", to: "/network/playlists" },
-  boombox: { id: "boombox", label: "Stereo boombox", to: "/network/discovery", action: "audio" },
+  boombox: { id: "boombox", label: "Stereo boombox", to: "/network/discovery" },
   telephone: {
     id: "telephone",
     label: "Rotary telephone — speak to RADAR",
@@ -381,7 +380,7 @@ function RadarRoomGLCanvas() {
     tagProps(vinylGroup, "vinyl", propMeshes);
     propGroups.vinyl = vinylGroup;
 
-    // ---- Prop: chrome stereo boombox (Discovery + soundtrack) ----
+    // ---- Prop: chrome stereo boombox (Discovery) ----
     const boomboxGroup = new THREE.Group();
     const bbBody = new THREE.Mesh(
       new THREE.BoxGeometry(0.95, 0.5, 0.32),
@@ -569,9 +568,6 @@ function RadarRoomGLCanvas() {
       const meta = ROOM_PROPS[id];
       if (meta.action === "mochi") {
         window.dispatchEvent(new CustomEvent("radarme:open-mochi"));
-      }
-      if (meta.action === "audio") {
-        studioAudio.nextTrack(1);
       }
       if (meta.to) {
         void navigateRef.current({ to: meta.to });

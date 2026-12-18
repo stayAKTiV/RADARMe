@@ -1142,56 +1142,6 @@ body {
   gap: 8px;
 }
 
-.studio-hallway-audio-pill {
-  display: inline-flex;
-  align-items: center;
-  min-height: 42px;
-  border: 1px solid var(--studio-border);
-  border-radius: 999px;
-  background: var(--studio-panel);
-  color: var(--studio-ink);
-  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.22);
-  pointer-events: auto;
-  overflow: hidden;
-}
-
-.studio-hallway-audio-btn,
-.studio-hallway-audio-next {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 7px;
-  min-height: 40px;
-  padding: 0 12px;
-  background: transparent;
-  color: inherit;
-  font-family: var(--font-hallway-mono);
-  font-size: max(10.5px, calc(10.5 * var(--u)));
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-  cursor: pointer;
-  transition: background-color 160ms ease;
-}
-
-.studio-hallway-audio-next {
-  padding: 0 11px 0 8px;
-  border-left: 1px solid var(--studio-border);
-}
-
-.studio-hallway-audio-btn:hover,
-.studio-hallway-audio-next:hover {
-  background: color-mix(in oklab, var(--studio-accent) 14%, transparent);
-}
-
-@media (max-width: 639px) {
-  .studio-hallway-audio-title {
-    display: none;
-  }
-  .studio-hallway-audio-btn {
-    padding: 0 10px;
-  }
-}
-
 .studio-hallway-menu-tray {
   display: flex;
   align-items: center;

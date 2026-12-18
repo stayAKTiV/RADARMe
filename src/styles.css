@@ -1578,7 +1578,7 @@ body {
     max(112px, calc(env(safe-area-inset-bottom) + 96px));
 }
 
-/* Architectural Twin-Door Branch Hallway (<hallway pointing to 2 doors>) */
+/* Architectural branch passageway (legacy fallback styles) */
 .studio-wing-overlay {
   position: fixed;
   inset: 0;

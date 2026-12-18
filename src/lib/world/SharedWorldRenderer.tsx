@@ -13,7 +13,10 @@ export function SharedWorldRendererProvider({ children }: { children: ReactNode 
   const controller = useWorldController();
   const holderRef = useRef<HTMLDivElement | null>(null);
   const rendererRef = useRef<THREE.WebGLRenderer | null>(null);
-  const frameCallbackRef = useRef<((now: number) => void) | null>(null);
+  // Route transitions can briefly keep the hallway alive while an overlay
+  // stage mounts. Keep one RAF, but fan its timestamp out to each stage.
+  const frameCallbacksRef = useRef(new Set<(now: number) => void>());
+  const frameCallbacks = frameCallbacksRef.current;
   const frameIdRef = useRef<number | null>(null);
   const resourceManagerRef = useRef(new WorldResourceManager());
   const [renderer, setRenderer] = useState<THREE.WebGLRenderer | null>(null);
@@ -39,7 +42,7 @@ export function SharedWorldRendererProvider({ children }: { children: ReactNode 
 
     const tick = (now: number) => {
       frameIdRef.current = window.requestAnimationFrame(tick);
-      frameCallbackRef.current?.(now);
+      for (const callback of [...frameCallbacks]) callback(now);
     };
     resourceManager.registerAnimationLoop();
     frameIdRef.current = window.requestAnimationFrame(tick);
@@ -57,7 +60,7 @@ export function SharedWorldRendererProvider({ children }: { children: ReactNode 
           window.cancelAnimationFrame(frameIdRef.current);
           frameIdRef.current = null;
         }
-        frameCallbackRef.current = null;
+        frameCallbacks.clear();
         resourceManager.disposeAnimationLoop();
         resourceManager.disposeRenderer();
         setResources(resourceManager.snapshot());
@@ -74,14 +77,14 @@ export function SharedWorldRendererProvider({ children }: { children: ReactNode 
         window.cancelAnimationFrame(frameIdRef.current);
         frameIdRef.current = null;
       }
-      frameCallbackRef.current = null;
+      frameCallbacks.clear();
       resourceManager.disposeAnimationLoop();
       resourceManager.disposeRenderer();
       setResources(resourceManager.snapshot());
       instance.dispose();
       rendererRef.current = null;
     };
-  }, [controller]);
+  }, [controller, frameCallbacks]);
 
   const value = useMemo<SharedWorldRenderer>(
     () => ({
@@ -99,12 +102,9 @@ export function SharedWorldRendererProvider({ children }: { children: ReactNode 
         if (!container || canvas.parentElement === container) holder.appendChild(canvas);
       },
       registerFrameLoop(callback) {
-        if (frameCallbackRef.current) {
-          throw new Error("Only one active spatial stage may register a frame loop");
-        }
-        frameCallbackRef.current = callback;
+        frameCallbacksRef.current.add(callback);
         return () => {
-          if (frameCallbackRef.current === callback) frameCallbackRef.current = null;
+          frameCallbacksRef.current.delete(callback);
         };
       },
     }),

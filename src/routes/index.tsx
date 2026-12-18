@@ -328,7 +328,7 @@ function StudioHallwayPage() {
               <p className="studio-hallway-hint__primary">
                 {focusedDoorway.title} revealed — click again to{" "}
                 {focusedDoorway.entryKind === "wing"
-                  ? "enter the two-door hallway"
+                  ? "enter the wing passageway"
                   : focusedDoorway.isExit
                     ? "step through and leave"
                     : "step inside"}
@@ -386,7 +386,7 @@ function StudioHallwayPage() {
                 {focusedDoorway.isExit
                   ? `Exit ${focusedDoorway.number} · Leaves RADARMe`
                   : focusedDoorway.entryKind === "wing"
-                    ? `Wing ${focusedDoorway.number} · Two Doors`
+                    ? `Wing ${focusedDoorway.number} · Passageway`
                     : `Door ${focusedDoorway.number} · Studio Room`}
               </span>
               <button
@@ -424,7 +424,7 @@ function StudioHallwayPage() {
                   {focusedDoorway.isExit
                     ? "Step Through & Leave"
                     : focusedDoorway.entryKind === "wing"
-                      ? "Enter Two-Door Hallway"
+                      ? "Enter Wing Passageway"
                       : `Enter ${focusedDoorway.title}`}
                 </span>
                 <ArrowUpRight size={14} aria-hidden />

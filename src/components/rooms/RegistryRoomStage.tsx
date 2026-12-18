@@ -68,6 +68,84 @@ function plaqueTexture(label: string, accent: string): THREE.CanvasTexture {
   return tex;
 }
 
+function motherlandWallpaperTexture(day: boolean): THREE.CanvasTexture {
+  const [canvas, ctx] = makeCanvas(512, 512);
+  ctx.fillStyle = day ? "#d9a9a6" : "#704752";
+  ctx.fillRect(0, 0, 512, 512);
+  ctx.fillStyle = day ? "rgba(255,244,232,0.46)" : "rgba(255,221,213,0.20)";
+  for (let y = 18; y < 512; y += 42) {
+    for (let x = 18; x < 512; x += 42) {
+      ctx.beginPath();
+      ctx.arc(x + ((y / 42) % 2) * 12, y, 2 + ((x + y) % 4), 0, Math.PI * 2);
+      ctx.fill();
+    }
+  }
+  ctx.fillStyle = day ? "rgba(63,35,45,0.38)" : "rgba(27,10,18,0.42)";
+  for (let i = 0; i < 90; i++) {
+    const x = (i * 83) % 512;
+    const y = (i * 137) % 512;
+    ctx.save();
+    ctx.translate(x, y);
+    ctx.rotate(((i % 7) - 3) * 0.16);
+    ctx.fillRect(-2, -7, 4 + (i % 3), 14 + (i % 5));
+    ctx.restore();
+  }
+  const texture = new THREE.CanvasTexture(canvas);
+  texture.wrapS = texture.wrapT = THREE.RepeatWrapping;
+  texture.repeat.set(2.4, 1.4);
+  texture.colorSpace = THREE.SRGBColorSpace;
+  return texture;
+}
+
+function radarStoreBrickTexture(day: boolean): THREE.CanvasTexture {
+  const [canvas, ctx] = makeCanvas(512, 512);
+  ctx.fillStyle = day ? "#8d6248" : "#3a2417";
+  ctx.fillRect(0, 0, 512, 512);
+  ctx.strokeStyle = day ? "rgba(244,220,193,0.35)" : "rgba(12,7,4,0.55)";
+  ctx.lineWidth = 6;
+  for (let y = 0; y < 512; y += 52) {
+    ctx.beginPath();
+    ctx.moveTo(0, y);
+    ctx.lineTo(512, y);
+    ctx.stroke();
+    const offset = (y / 52) % 2 ? -38 : 0;
+    for (let x = offset; x < 512; x += 76) {
+      ctx.beginPath();
+      ctx.moveTo(x, y);
+      ctx.lineTo(x, y + 52);
+      ctx.stroke();
+    }
+  }
+  ctx.fillStyle = day ? "rgba(255,229,192,0.10)" : "rgba(255,174,93,0.08)";
+  for (let i = 0; i < 220; i++) {
+    ctx.fillRect((i * 53) % 512, (i * 97) % 512, 1 + (i % 3), 1 + (i % 2));
+  }
+  const texture = new THREE.CanvasTexture(canvas);
+  texture.wrapS = texture.wrapT = THREE.RepeatWrapping;
+  texture.repeat.set(2.2, 1.3);
+  texture.colorSpace = THREE.SRGBColorSpace;
+  return texture;
+}
+
+function roomSignTexture(title: string, subtitle: string): THREE.CanvasTexture {
+  const [canvas, ctx] = makeCanvas(900, 220);
+  ctx.fillStyle = "#f5e7c8";
+  ctx.fillRect(0, 0, 900, 220);
+  ctx.strokeStyle = "#9b5a28";
+  ctx.lineWidth = 10;
+  ctx.strokeRect(8, 8, 884, 204);
+  ctx.fillStyle = "#9b4d20";
+  ctx.font = "800 82px system-ui, sans-serif";
+  ctx.textAlign = "center";
+  ctx.fillText(title, 450, 112);
+  ctx.fillStyle = "#3a2417";
+  ctx.font = "600 28px system-ui, sans-serif";
+  ctx.fillText(subtitle, 450, 166);
+  const texture = new THREE.CanvasTexture(canvas);
+  texture.colorSpace = THREE.SRGBColorSpace;
+  return texture;
+}
+
 export function RegistryRoomStage({ roomId }: { roomId: RoomId }) {
   const room: EnvironmentRoom = ROOMS[roomId];
   return (
@@ -144,6 +222,8 @@ function RegistryRoomGL({ room }: { room: EnvironmentRoom }) {
 
     const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     const day = room.lighting.followsDeviceTheme && themeRef.current === "light";
+    const isMotherland = room.id === "motherland";
+    const isRadarStore = room.id === "radarstore";
     const accent = safeAccent(room.lighting.accentHex || room.accentHex);
     const accentColor = new THREE.Color(accent);
 
@@ -151,7 +231,15 @@ function RegistryRoomGL({ room }: { room: EnvironmentRoom }) {
     const height = container.clientHeight || window.innerHeight;
 
     const scene = new THREE.Scene();
-    const bgColor = day ? new THREE.Color(0xb9b2a6) : new THREE.Color(0x0a0908);
+    const bgColor = isRadarStore
+      ? new THREE.Color(day ? 0x9b765c : 0x1a0f09)
+      : isMotherland
+        ? day
+          ? new THREE.Color(0xc8d0c4)
+          : new THREE.Color(0x0b1512)
+        : day
+          ? new THREE.Color(0xb9b2a6)
+          : new THREE.Color(0x0a0908);
     scene.background = bgColor;
 
     const camera = new THREE.PerspectiveCamera(56, width / height, 0.1, 80);
@@ -170,7 +258,17 @@ function RegistryRoomGL({ room }: { room: EnvironmentRoom }) {
 
     // ---- Procedural shell textures ----
     const [wallCanvas, wallCtx] = makeCanvas(256, 256);
-    wallCtx.fillStyle = day ? "#8f887c" : "#1b1611";
+    wallCtx.fillStyle = isRadarStore
+      ? day
+        ? "#9b765c"
+        : "#3a2417"
+      : isMotherland
+        ? day
+          ? "#d9dfd4"
+          : "#15231e"
+        : day
+          ? "#8f887c"
+          : "#1b1611";
     wallCtx.fillRect(0, 0, 256, 256);
     speckle(wallCtx, 256, 256, 900, day ? 0.04 : 0.05);
     const wallTex = new THREE.CanvasTexture(wallCanvas);
@@ -179,7 +277,17 @@ function RegistryRoomGL({ room }: { room: EnvironmentRoom }) {
     wallTex.colorSpace = THREE.SRGBColorSpace;
 
     const [floorCanvas, floorCtx] = makeCanvas(256, 256);
-    floorCtx.fillStyle = day ? "#7a746a" : "#0b0908";
+    floorCtx.fillStyle = isRadarStore
+      ? day
+        ? "#8a5d3d"
+        : "#2a170d"
+      : isMotherland
+        ? day
+          ? "#8e756d"
+          : "#17110f"
+        : day
+          ? "#7a746a"
+          : "#0b0908";
     floorCtx.fillRect(0, 0, 256, 256);
     speckle(floorCtx, 256, 256, 1400, day ? 0.05 : 0.07);
     const floorTex = new THREE.CanvasTexture(floorCanvas);
@@ -200,17 +308,53 @@ function RegistryRoomGL({ room }: { room: EnvironmentRoom }) {
     const distanceToEye = (x: number, z: number) => Math.hypot(x - EYE_X, z - EYE_Z);
 
     // ---- Materials ----
-    const wallMat = new THREE.MeshStandardMaterial({ map: wallTex, roughness: 0.95 });
-    const floorMat = new THREE.MeshStandardMaterial({ map: floorTex, roughness: 0.98 });
+    const wallMat = new THREE.MeshStandardMaterial({
+      map: wallTex,
+      color: isRadarStore
+        ? day
+          ? 0xc18b5c
+          : 0x70472b
+        : isMotherland
+          ? day
+            ? 0xe7ede2
+            : 0x8ea99b
+          : 0xffffff,
+      roughness: 0.95,
+    });
+    const floorMat = new THREE.MeshStandardMaterial({
+      map: floorTex,
+      color: isRadarStore
+        ? day
+          ? 0x9c6b43
+          : 0x4d2918
+        : isMotherland
+          ? day
+            ? 0xb88d7f
+            : 0x5d3830
+          : 0xffffff,
+      roughness: 0.98,
+    });
     const trimMat = new THREE.MeshStandardMaterial({
-      color: day ? 0x4a443c : 0x241f19,
-      roughness: 0.7,
+      color: isRadarStore
+        ? day
+          ? 0x523522
+          : 0x21140d
+        : isMotherland
+          ? day
+            ? 0x5b514b
+            : 0x2c2224
+          : day
+            ? 0x4a443c
+            : 0x241f19,
+      roughness: isMotherland ? 0.52 : isRadarStore ? 0.64 : 0.7,
+      metalness: isMotherland ? 0.18 : isRadarStore ? 0.08 : 0,
     });
     const jambMat = new THREE.MeshStandardMaterial({
-      color: 0x8a5a22,
-      roughness: 0.6,
-      emissive: 0x5c3a10,
-      emissiveIntensity: 0.35,
+      color: isRadarStore ? 0x9b5a28 : isMotherland ? 0x8d6a78 : 0x8a5a22,
+      roughness: isMotherland ? 0.42 : isRadarStore ? 0.38 : 0.6,
+      metalness: isMotherland ? 0.28 : isRadarStore ? 0.44 : 0,
+      emissive: isMotherland ? 0x4f3044 : isRadarStore ? 0x3a1d0b : 0x5c3a10,
+      emissiveIntensity: isMotherland ? 0.22 : isRadarStore ? 0.18 : 0.35,
     });
 
     // ---- Room shell (12 wide x 3.4 high x 14 deep, door wall at z=7) ----
@@ -251,6 +395,298 @@ function RegistryRoomGL({ room }: { room: EnvironmentRoom }) {
     ceiling.rotation.x = Math.PI / 2;
     ceiling.position.y = 3.4;
     scene.add(ceiling);
+
+    // Small construction details make the room read as a built interior rather
+    // than four floating planes: a continuous skirting line, ceiling cove and
+    // a restrained inset floor field. MOTHERLand gets a softer pavilion datum
+    // in muted plum, sage and terracotta instead of a generic black-box room.
+    const architecturalMat = new THREE.MeshStandardMaterial({
+      color: isMotherland ? 0x8d6a78 : day ? 0x9a8b78 : 0x5f4939,
+      roughness: 0.38,
+      metalness: 0.42,
+      emissive: isMotherland ? 0x2b1728 : 0x120d09,
+      emissiveIntensity: isMotherland ? 0.18 : 0.08,
+    });
+    const skirting = new THREE.Mesh(new THREE.BoxGeometry(11.94, 0.13, 0.08), architecturalMat);
+    skirting.position.set(0, 0.08, -6.92);
+    scene.add(skirting);
+    const leftSkirting = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.13, 13.84), architecturalMat);
+    leftSkirting.position.set(-5.92, 0.08, 0);
+    scene.add(leftSkirting);
+    const rightSkirting = leftSkirting.clone();
+    rightSkirting.position.x = 5.92;
+    scene.add(rightSkirting);
+    const cove = new THREE.Mesh(new THREE.BoxGeometry(11.94, 0.06, 0.12), architecturalMat);
+    cove.position.set(0, 3.34, -6.92);
+    scene.add(cove);
+    const floorInset = new THREE.Mesh(
+      new THREE.PlaneGeometry(isMotherland ? 9.2 : 10.4, isMotherland ? 7.2 : 10.8),
+      new THREE.MeshStandardMaterial({
+        color: isMotherland ? (day ? 0x6e4d4b : 0x2d1a1d) : day ? 0x62584f : 0x17100d,
+        roughness: 0.88,
+        metalness: 0.04,
+      }),
+    );
+    floorInset.rotation.x = -Math.PI / 2;
+    floorInset.position.set(0, 0.012, -0.3);
+    scene.add(floorInset);
+
+    if (isMotherland) {
+      const wallpaper = motherlandWallpaperTexture(day);
+      loadedTextures.push(wallpaper);
+      const featureWall = new THREE.Mesh(
+        new THREE.PlaneGeometry(10.9, 3.18),
+        new THREE.MeshStandardMaterial({
+          map: wallpaper,
+          color: 0xffffff,
+          roughness: 0.92,
+          metalness: 0.02,
+        }),
+      );
+      featureWall.position.set(0, 1.78, -6.84);
+      scene.add(featureWall);
+
+      const blushMat = new THREE.MeshStandardMaterial({
+        color: day ? 0xe0a7a7 : 0x9a5f72,
+        roughness: 0.55,
+        metalness: 0.08,
+      });
+      const creamMat = new THREE.MeshStandardMaterial({
+        color: day ? 0xf4e8dc : 0xcdb3aa,
+        roughness: 0.62,
+        metalness: 0.04,
+      });
+      const goldMat = new THREE.MeshStandardMaterial({
+        color: 0xc3954d,
+        roughness: 0.25,
+        metalness: 0.9,
+        emissive: 0x2e190a,
+        emissiveIntensity: 0.12,
+      });
+      const warmGlowMat = new THREE.MeshStandardMaterial({
+        color: 0xffc9a8,
+        emissive: 0xff8d6f,
+        emissiveIntensity: 0.72,
+        roughness: 0.3,
+      });
+
+      // Back-wall vanity with a framed mirror and shelf display.
+      const vanity = new THREE.Mesh(new THREE.BoxGeometry(5.2, 0.72, 0.62), creamMat);
+      vanity.position.set(0, 0.78, -6.24);
+      scene.add(vanity);
+      const vanityTop = new THREE.Mesh(new THREE.BoxGeometry(5.42, 0.09, 0.72), goldMat);
+      vanityTop.position.set(0, 1.17, -6.24);
+      scene.add(vanityTop);
+      const mirrorBack = new THREE.Mesh(new THREE.BoxGeometry(3.18, 1.66, 0.1), goldMat);
+      mirrorBack.position.set(0, 2.18, -6.28);
+      scene.add(mirrorBack);
+      const mirror = new THREE.Mesh(
+        new THREE.PlaneGeometry(2.92, 1.4),
+        new THREE.MeshStandardMaterial({
+          color: 0x927c79,
+          roughness: 0.16,
+          metalness: 0.62,
+          emissive: 0x3b252c,
+          emissiveIntensity: 0.18,
+        }),
+      );
+      mirror.position.set(0, 2.18, -6.21);
+      scene.add(mirror);
+      const bulbGeometry = new THREE.SphereGeometry(0.075, 12, 8);
+      for (let i = -3; i <= 3; i++) {
+        const bulb = new THREE.Mesh(bulbGeometry, warmGlowMat);
+        bulb.position.set(i * 0.39, 2.92, -6.15);
+        scene.add(bulb);
+        if (Math.abs(i) < 3) {
+          const sideBulb = new THREE.Mesh(bulbGeometry, warmGlowMat);
+          sideBulb.position.set(i < 0 ? -1.56 : 1.56, 2.18 + i * 0.26, -6.15);
+          scene.add(sideBulb);
+        }
+      }
+
+      const shelf = (y: number) => {
+        const shelfMesh = new THREE.Mesh(new THREE.BoxGeometry(5.72, 0.1, 0.3), creamMat);
+        shelfMesh.position.set(0, y, -6.42);
+        scene.add(shelfMesh);
+        const shelfLight = new THREE.Mesh(new THREE.BoxGeometry(5.35, 0.035, 0.06), warmGlowMat);
+        shelfLight.position.set(0, y - 0.07, -6.22);
+        scene.add(shelfLight);
+      };
+      shelf(3.06);
+      shelf(3.42);
+
+      // Upholstered bench and two softly rounded lounge chairs.
+      const bench = new THREE.Mesh(new THREE.BoxGeometry(2.9, 0.3, 0.72), blushMat);
+      bench.position.set(0, 0.56, -4.95);
+      scene.add(bench);
+      for (const x of [-1.15, 1.15]) {
+        const leg = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.045, 0.58, 10), goldMat);
+        leg.position.set(x, 0.27, -4.95);
+        scene.add(leg);
+      }
+      const chairGeometry = new THREE.SphereGeometry(0.95, 20, 14);
+      for (const x of [-3.7, 3.7]) {
+        const chairGroup = new THREE.Group();
+        chairGroup.position.set(x, 0, -2.7);
+        const seat = new THREE.Mesh(chairGeometry, blushMat);
+        seat.scale.set(1.05, 0.48, 0.9);
+        seat.position.y = 0.72;
+        chairGroup.add(seat);
+        const back = new THREE.Mesh(chairGeometry, blushMat);
+        back.scale.set(1.0, 1.12, 0.34);
+        back.position.set(0, 1.35, -0.35);
+        chairGroup.add(back);
+        const chairLeg = new THREE.Mesh(new THREE.CylinderGeometry(0.045, 0.06, 0.7, 10), goldMat);
+        chairLeg.position.set(0, 0.35, 0);
+        chairGroup.add(chairLeg);
+        scene.add(chairGroup);
+      }
+
+      const tableTop = new THREE.Mesh(new THREE.BoxGeometry(2.2, 0.12, 1.18), creamMat);
+      tableTop.position.set(0, 0.76, -1.25);
+      scene.add(tableTop);
+      for (const x of [-0.78, 0.78]) {
+        const tableLeg = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.05, 0.72, 10), goldMat);
+        tableLeg.position.set(x, 0.38, -1.25);
+        scene.add(tableLeg);
+      }
+
+      // A small plant keeps the feminine salon connected to MOTHERLand's
+      // existing green identity without turning the room into a jungle.
+      const pot = new THREE.Mesh(new THREE.CylinderGeometry(0.32, 0.42, 0.58, 18), blushMat);
+      pot.position.set(-4.55, 0.31, -5.82);
+      scene.add(pot);
+      const leafMat = new THREE.MeshStandardMaterial({
+        color: 0x3b8b68,
+        roughness: 0.72,
+        metalness: 0.02,
+      });
+      for (const [x, y, z, sx, sy] of [
+        [-4.7, 1.0, -5.82, 0.22, 0.72],
+        [-4.35, 1.15, -5.75, 0.26, 0.84],
+        [-4.85, 1.35, -5.8, 0.2, 0.9],
+      ] as const) {
+        const leaf = new THREE.Mesh(new THREE.SphereGeometry(0.55, 14, 10), leafMat);
+        leaf.scale.set(sx, sy, 0.12);
+        leaf.position.set(x, y, z);
+        scene.add(leaf);
+      }
+
+      const vanityLight = new THREE.PointLight(0xffa681, day ? 2.8 : 4.4, 8, 2);
+      vanityLight.position.set(0, 2.15, -5.55);
+      scene.add(vanityLight);
+      const shelfLight = new THREE.PointLight(0xffc0a0, day ? 1.4 : 2.4, 6, 2);
+      shelfLight.position.set(0, 3.08, -5.55);
+      scene.add(shelfLight);
+    }
+
+    if (isRadarStore) {
+      const brickTexture = radarStoreBrickTexture(day);
+      loadedTextures.push(brickTexture);
+      const brickFeature = new THREE.Mesh(
+        new THREE.PlaneGeometry(11.4, 3.18),
+        new THREE.MeshStandardMaterial({ map: brickTexture, roughness: 0.93, metalness: 0.03 }),
+      );
+      brickFeature.position.set(0, 1.78, -6.84);
+      scene.add(brickFeature);
+
+      const woodMat = new THREE.MeshStandardMaterial({
+        color: day ? 0x9a6038 : 0x553019,
+        roughness: 0.76,
+        metalness: 0.08,
+      });
+      const darkWoodMat = new THREE.MeshStandardMaterial({
+        color: day ? 0x4b2a17 : 0x1d1009,
+        roughness: 0.68,
+        metalness: 0.12,
+      });
+      const recordColors = [0x8f3d2b, 0x31567b, 0x8b6a32, 0x46384d, 0x9b5c35, 0x293c35];
+      const recordMats = recordColors.map(
+        (color) => new THREE.MeshStandardMaterial({ color, roughness: 0.7, metalness: 0.04 }),
+      );
+
+      // Deep timber display racks with individually varied sleeve spines.
+      for (const x of [-4.35, -1.45, 1.45, 4.35]) {
+        const rack = new THREE.Group();
+        rack.position.set(x, 0, -6.12);
+        const width = 2.55;
+        const uprights = new THREE.Mesh(new THREE.BoxGeometry(width, 2.5, 0.18), darkWoodMat);
+        uprights.position.y = 1.25;
+        rack.add(uprights);
+        for (const y of [0.28, 1.02, 1.76, 2.5]) {
+          const shelf = new THREE.Mesh(new THREE.BoxGeometry(width + 0.16, 0.12, 0.55), woodMat);
+          shelf.position.set(0, y, 0.02);
+          rack.add(shelf);
+          for (let i = -8; i <= 8; i++) {
+            const record = new THREE.Mesh(
+              new THREE.BoxGeometry(0.095, 0.57, 0.05),
+              recordMats[(Math.abs(i) + Math.round(y * 10)) % recordMats.length],
+            );
+            record.position.set(i * 0.07, y + 0.34, -0.23);
+            record.rotation.z = ((i % 3) - 1) * 0.025;
+            rack.add(record);
+          }
+        }
+        scene.add(rack);
+      }
+
+      const signTexture = roomSignTexture("VINYL ECSTATIC", "RADARSTORE · NOW PLAYING");
+      loadedTextures.push(signTexture);
+      const sign = new THREE.Mesh(
+        new THREE.PlaneGeometry(4.7, 1.15),
+        new THREE.MeshBasicMaterial({ map: signTexture }),
+      );
+      sign.position.set(0, 3.0, -6.58);
+      scene.add(sign);
+
+      const posterLabels = ["SOUNDGARDEN", "STONE PILOTS", "NOW PLAYING", "INDIE ROCK"];
+      posterLabels.forEach((label, index) => {
+        const posterTexture = roomSignTexture(label, "RADARSTORE ARCHIVE");
+        loadedTextures.push(posterTexture);
+        const poster = new THREE.Mesh(
+          new THREE.PlaneGeometry(0.85, 1.12),
+          new THREE.MeshBasicMaterial({ map: posterTexture }),
+        );
+        poster.position.set(-5.25 + (index % 2) * 1.25, 2.15 - Math.floor(index / 2) * 1.12, -6.55);
+        scene.add(poster);
+      });
+
+      // Checkout/listening counter in front of the main record wall.
+      const counter = new THREE.Mesh(new THREE.BoxGeometry(3.15, 0.88, 0.8), woodMat);
+      counter.position.set(0, 0.62, -4.55);
+      scene.add(counter);
+      const counterTop = new THREE.Mesh(new THREE.BoxGeometry(3.3, 0.1, 0.9), architecturalMat);
+      counterTop.position.set(0, 1.08, -4.55);
+      scene.add(counterTop);
+      const turntable = new THREE.Mesh(new THREE.BoxGeometry(0.82, 0.12, 0.62), darkWoodMat);
+      turntable.position.set(0.55, 1.2, -4.55);
+      scene.add(turntable);
+
+      // Three warm hanging bulbs echo the reference image and add depth cues.
+      for (const x of [-3.5, 0, 3.5]) {
+        const cord = new THREE.Mesh(new THREE.CylinderGeometry(0.012, 0.012, 1.35, 8), darkWoodMat);
+        cord.position.set(x, 2.72, -2.2);
+        scene.add(cord);
+        const bulb = new THREE.Mesh(
+          new THREE.SphereGeometry(0.13, 16, 10),
+          new THREE.MeshStandardMaterial({
+            color: 0xffc17f,
+            emissive: 0xff8c48,
+            emissiveIntensity: 1.15,
+            roughness: 0.25,
+          }),
+        );
+        bulb.position.set(x, 2.02, -2.2);
+        scene.add(bulb);
+        const light = new THREE.PointLight(0xffa15c, day ? 2.1 : 4.2, 5, 2);
+        light.position.set(x, 1.98, -2.2);
+        scene.add(light);
+      }
+
+      const storeWarmth = new THREE.PointLight(0xff8b45, day ? 1.5 : 3.2, 12, 2);
+      storeWarmth.position.set(0, 2.4, -5.2);
+      scene.add(storeWarmth);
+    }
 
     // ---- Lighting, driven by the room's declared preset ----
     const L = room.lighting;

@@ -62,5 +62,20 @@ BEGIN
 END;
 $$;
 
-REVOKE ALL ON FUNCTION public.check_rate_limit(text, integer, integer, timestamptz) FROM PUBLIC, anon, authenticated;
-GRANT EXECUTE ON FUNCTION public.check_rate_limit(text, integer, integer, timestamptz) TO service_role;
+REVOKE ALL ON FUNCTION public.check_rate_limit(text, integer, integer, timestamptz) FROM PUBLIC;
+
+-- Supabase-managed roles do not exist on a plain PostgreSQL instance, so each
+-- role-specific grant follows migration 0003 and is applied only when present.
+DO $$
+BEGIN
+  IF EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'anon') THEN
+    EXECUTE 'REVOKE ALL ON FUNCTION public.check_rate_limit(text, integer, integer, timestamptz) FROM anon';
+  END IF;
+  IF EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'authenticated') THEN
+    EXECUTE 'REVOKE ALL ON FUNCTION public.check_rate_limit(text, integer, integer, timestamptz) FROM authenticated';
+  END IF;
+  IF EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'service_role') THEN
+    EXECUTE 'GRANT EXECUTE ON FUNCTION public.check_rate_limit(text, integer, integer, timestamptz) TO service_role';
+  END IF;
+END
+$$;

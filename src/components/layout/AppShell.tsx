@@ -399,7 +399,7 @@ function StudioAppFrame({ children }: { children: ReactNode }) {
         minVisibleMs={420}
       />
 
-      {/* Twin-Door Branch Passageway — enclosed GL corridor with two doors */}
+      {/* Branch passageway — enclosed GL corridor with registry-defined doors */}
       {activeWing && !mapOpen && (
         <Suspense fallback={null}>
           <WingPassage3D

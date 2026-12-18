@@ -329,10 +329,7 @@ export function RadarRoomLoungeStage() {
           </g>
 
           {/* Chrome Stereo Boombox (Bottom-Left Rug) -> Discovery Hotspot */}
-          <g
-            onClick={() => setSelectedProp("boombox")}
-            className="cursor-pointer"
-          >
+          <g onClick={() => setSelectedProp("boombox")} className="cursor-pointer">
             <path
               d="M270,518 L270,486 L464,474 L464,506"
               fill="none"

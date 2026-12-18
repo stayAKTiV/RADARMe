@@ -1,6 +1,5 @@
 import { forwardRef, useEffect, useImperativeHandle, useRef } from "react";
 import * as THREE from "three";
-import { RoomEnvironment } from "three/examples/jsm/environments/RoomEnvironment.js";
 import {
   buildHallwayScene,
   sceneAnchors,
@@ -37,6 +36,7 @@ import { computeTimeOfDay, type TimeOfDay } from "@/lib/timeOfDay";
 import type { Theme } from "@/lib/theme";
 import { useSharedWorldRenderer } from "@/lib/world/SharedWorldRendererContext";
 import { configureSharedRenderer } from "@/lib/world/rendererConfig";
+import { applyRoomEnvironment } from "@/lib/world/roomMaterials";
 import {
   createBirdTexture,
   createDoorSignTexture,
@@ -271,15 +271,6 @@ export const StudioHallway3D = forwardRef<StudioHallwayHandle, StudioHallway3DPr
       camera.up.set(0, 1, 0);
       camera.rotation.order = "YXZ";
 
-      const pmrem = new THREE.PMREMGenerator(renderer);
-      const roomEnv = new RoomEnvironment();
-      const envTarget = pmrem.fromScene(roomEnv, 0.04);
-      scene.environment = envTarget.texture;
-      glassScene.environment = envTarget.texture;
-      roomEnv.dispose();
-      pmrem.dispose();
-      track(envTarget);
-
       const maxAniso = renderer.capabilities.getMaxAnisotropy();
 
       /* ------------------------------------------------------------ */
@@ -298,6 +289,12 @@ export const StudioHallway3D = forwardRef<StudioHallwayHandle, StudioHallway3DPr
 
       scene.background = new THREE.Color(initialPalette.bgHex);
       scene.fog = new THREE.FogExp2(initialPalette.fogHex, 0.011);
+
+      // HDRI image-based lighting (studio day / night) replaces the synthetic
+      // RoomEnvironment; both the opaque hallway and the glass pass share it.
+      const hdriId = isDark() ? "studio_night" : "studio_day";
+      track(applyRoomEnvironment(scene, renderer, hdriId, 0.7));
+      track(applyRoomEnvironment(glassScene, renderer, hdriId, 0.7));
 
       /* ------------------------------------------------------------ */
       /* Procedural Architectural Textures & Materials                 */

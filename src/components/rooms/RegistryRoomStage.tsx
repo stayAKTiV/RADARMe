@@ -8,6 +8,11 @@ import { useTheme } from "@/lib/theme";
 import { createRoomTextureQueue } from "./roomTextureQueue";
 import { useSharedWorldRenderer } from "@/lib/world/SharedWorldRendererContext";
 import { configureSharedRenderer } from "@/lib/world/rendererConfig";
+import {
+  applyRoomEnvironment,
+  createPbrSurface,
+  type PbrSurfaceHandle,
+} from "@/lib/world/roomMaterials";
 import { useWorldController } from "@/lib/world/WorldControllerHooks";
 
 /**
@@ -256,46 +261,56 @@ function RegistryRoomGL({ room }: { room: EnvironmentRoom }) {
       scene.fog = new THREE.Fog(bgColor, 9, Math.max(12, 30 - room.lighting.atmosphere * 14));
     }
 
-    // ---- Procedural shell textures ----
-    const [wallCanvas, wallCtx] = makeCanvas(256, 256);
-    wallCtx.fillStyle = isRadarStore
-      ? day
-        ? "#9b765c"
-        : "#3a2417"
-      : isMotherland
-        ? day
-          ? "#d9dfd4"
-          : "#15231e"
-        : day
-          ? "#8f887c"
-          : "#1b1611";
-    wallCtx.fillRect(0, 0, 256, 256);
-    speckle(wallCtx, 256, 256, 900, day ? 0.04 : 0.05);
-    const wallTex = new THREE.CanvasTexture(wallCanvas);
-    wallTex.wrapS = wallTex.wrapT = THREE.RepeatWrapping;
-    wallTex.repeat.set(4, 2);
-    wallTex.colorSpace = THREE.SRGBColorSpace;
+    // ---- Authored PBR shell surfaces (albedo + normal + roughness) ----
+    // The room palette is preserved by tinting the authored maps, so the
+    // store stays warm brick, Motherland stays blush plaster and the other
+    // rooms keep their dark editorial plaster.
+    const wallSurface = createPbrSurface(
+      isRadarStore ? "brick" : "plaster",
+      {
+        color: isRadarStore
+          ? day
+            ? 0xc18b5c
+            : 0x70472b
+          : isMotherland
+            ? day
+              ? 0xe7ede2
+              : 0x8ea99b
+            : 0xffffff,
+        repeat: [4, 2],
+        normalScale: 0.8,
+      },
+      renderer.capabilities.getMaxAnisotropy(),
+    );
+    const floorSurface = createPbrSurface(
+      isRadarStore ? "parquet" : isMotherland ? "terrazzo" : "parquet",
+      {
+        color: isRadarStore
+          ? day
+            ? 0x9c6b43
+            : 0x4d2918
+          : isMotherland
+            ? day
+              ? 0xb88d7f
+              : 0x5d3830
+            : 0xffffff,
+        repeat: [7, 8],
+        normalScale: 0.7,
+      },
+      renderer.capabilities.getMaxAnisotropy(),
+    );
+    const wallMat = wallSurface.material;
+    const floorMat = floorSurface.material;
+    const loadedTextures: THREE.Texture[] = [];
+    const extraSurfaces: PbrSurfaceHandle[] = [];
 
-    const [floorCanvas, floorCtx] = makeCanvas(256, 256);
-    floorCtx.fillStyle = isRadarStore
-      ? day
-        ? "#8a5d3d"
-        : "#2a170d"
-      : isMotherland
-        ? day
-          ? "#8e756d"
-          : "#17110f"
-        : day
-          ? "#7a746a"
-          : "#0b0908";
-    floorCtx.fillRect(0, 0, 256, 256);
-    speckle(floorCtx, 256, 256, 1400, day ? 0.05 : 0.07);
-    const floorTex = new THREE.CanvasTexture(floorCanvas);
-    floorTex.wrapS = floorTex.wrapT = THREE.RepeatWrapping;
-    floorTex.repeat.set(7, 8);
-    floorTex.colorSpace = THREE.SRGBColorSpace;
-
-    const loadedTextures: THREE.Texture[] = [wallTex, floorTex];
+    // ---- HDRI image-based lighting ----
+    const env = applyRoomEnvironment(
+      scene,
+      renderer,
+      day ? "studio_day" : "studio_night",
+      isRadarStore ? 0.55 : 0.7,
+    );
 
     // Room artwork streams through the same bounded priority queue the hallway
     // uses: at most 4 requests in flight, nearest exhibits first, the rest
@@ -308,32 +323,6 @@ function RegistryRoomGL({ room }: { room: EnvironmentRoom }) {
     const distanceToEye = (x: number, z: number) => Math.hypot(x - EYE_X, z - EYE_Z);
 
     // ---- Materials ----
-    const wallMat = new THREE.MeshStandardMaterial({
-      map: wallTex,
-      color: isRadarStore
-        ? day
-          ? 0xc18b5c
-          : 0x70472b
-        : isMotherland
-          ? day
-            ? 0xe7ede2
-            : 0x8ea99b
-          : 0xffffff,
-      roughness: 0.95,
-    });
-    const floorMat = new THREE.MeshStandardMaterial({
-      map: floorTex,
-      color: isRadarStore
-        ? day
-          ? 0x9c6b43
-          : 0x4d2918
-        : isMotherland
-          ? day
-            ? 0xb88d7f
-            : 0x5d3830
-          : 0xffffff,
-      roughness: 0.98,
-    });
     const trimMat = new THREE.MeshStandardMaterial({
       color: isRadarStore
         ? day
@@ -581,11 +570,21 @@ function RegistryRoomGL({ room }: { room: EnvironmentRoom }) {
     }
 
     if (isRadarStore) {
-      const brickTexture = radarStoreBrickTexture(day);
-      loadedTextures.push(brickTexture);
+      const brickSurface = createPbrSurface(
+        "brick",
+        {
+          color: day ? 0xd9a273 : 0x8a5a3a,
+          repeat: [5, 2],
+          normalScale: 1,
+          roughness: 0.93,
+          metalness: 0.03,
+        },
+        renderer.capabilities.getMaxAnisotropy(),
+      );
+      extraSurfaces.push(brickSurface);
       const brickFeature = new THREE.Mesh(
         new THREE.PlaneGeometry(11.4, 3.18),
-        new THREE.MeshStandardMaterial({ map: brickTexture, roughness: 0.93, metalness: 0.03 }),
+        brickSurface.material,
       );
       brickFeature.position.set(0, 1.78, -6.84);
       scene.add(brickFeature);
@@ -1126,6 +1125,10 @@ function RegistryRoomGL({ room }: { room: EnvironmentRoom }) {
         }
       });
       mats.forEach((m) => m.dispose());
+      wallSurface.dispose();
+      floorSurface.dispose();
+      extraSurfaces.forEach((s) => s.dispose());
+      env.dispose();
       for (const tex of loadedTextures) tex.dispose();
       sharedWorld.detachCanvas(container);
     };

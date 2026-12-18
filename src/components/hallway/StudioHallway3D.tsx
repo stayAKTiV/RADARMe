@@ -1028,7 +1028,6 @@ export const StudioHallway3D = forwardRef<StudioHallwayHandle, StudioHallway3DPr
             metalness: 0.02,
             emissive: 0xfff8ef,
             emissiveIntensity: 0.04,
-            side: THREE.DoubleSide,
           }),
         );
         const texture = texLoader.load(

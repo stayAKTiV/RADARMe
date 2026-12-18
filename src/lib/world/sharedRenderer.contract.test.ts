@@ -45,3 +45,34 @@ for (const file of adapterFiles) {
     `${file} must not dispose the controller-owned renderer`,
   );
 }
+
+const hallwaySource = readFileSync(
+  join(root, "components", "hallway", "StudioHallway3D.tsx"),
+  "utf8",
+);
+assert.equal(
+  hallwaySource.includes("createInformationBoardTexture") ||
+    hallwaySource.includes("scene3d.boards"),
+  false,
+  "main hallway must not render destination dashboard boards; those belong in wing passages",
+);
+
+const passageSource = readFileSync(
+  join(root, "components", "hallway", "WingPassage3D.tsx"),
+  "utf8",
+);
+assert.match(passageSource, /addBanner\("left"/);
+assert.match(passageSource, /addBanner\("right"/);
+assert.match(
+  passageSource,
+  /bannerTextures\.forEach\(\(texture\) => texture\.dispose\(\)\)/,
+  "passage banner textures must be disposed with the passage scene",
+);
+
+const sharedSource = readFileSync(join(root, "lib", "world", "SharedWorldRenderer.tsx"), "utf8");
+assert.match(sharedSource, /new Set<\(now: number\) => void>/);
+assert.equal(
+  (sharedSource.match(/requestAnimationFrame\(tick\)/g) ?? []).length,
+  2,
+  "the shared renderer owns the only animation loop",
+);

@@ -144,6 +144,7 @@ function RegistryRoomGL({ room }: { room: EnvironmentRoom }) {
 
     const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     const day = room.lighting.followsDeviceTheme && themeRef.current === "light";
+    const isMotherland = room.id === "motherland";
     const accent = safeAccent(room.lighting.accentHex || room.accentHex);
     const accentColor = new THREE.Color(accent);
 
@@ -151,7 +152,13 @@ function RegistryRoomGL({ room }: { room: EnvironmentRoom }) {
     const height = container.clientHeight || window.innerHeight;
 
     const scene = new THREE.Scene();
-    const bgColor = day ? new THREE.Color(0xb9b2a6) : new THREE.Color(0x0a0908);
+    const bgColor = isMotherland
+      ? day
+        ? new THREE.Color(0xc8d0c4)
+        : new THREE.Color(0x0b1512)
+      : day
+        ? new THREE.Color(0xb9b2a6)
+        : new THREE.Color(0x0a0908);
     scene.background = bgColor;
 
     const camera = new THREE.PerspectiveCamera(56, width / height, 0.1, 80);
@@ -170,7 +177,7 @@ function RegistryRoomGL({ room }: { room: EnvironmentRoom }) {
 
     // ---- Procedural shell textures ----
     const [wallCanvas, wallCtx] = makeCanvas(256, 256);
-    wallCtx.fillStyle = day ? "#8f887c" : "#1b1611";
+    wallCtx.fillStyle = isMotherland ? (day ? "#d9dfd4" : "#15231e") : day ? "#8f887c" : "#1b1611";
     wallCtx.fillRect(0, 0, 256, 256);
     speckle(wallCtx, 256, 256, 900, day ? 0.04 : 0.05);
     const wallTex = new THREE.CanvasTexture(wallCanvas);
@@ -179,7 +186,7 @@ function RegistryRoomGL({ room }: { room: EnvironmentRoom }) {
     wallTex.colorSpace = THREE.SRGBColorSpace;
 
     const [floorCanvas, floorCtx] = makeCanvas(256, 256);
-    floorCtx.fillStyle = day ? "#7a746a" : "#0b0908";
+    floorCtx.fillStyle = isMotherland ? (day ? "#8e756d" : "#17110f") : day ? "#7a746a" : "#0b0908";
     floorCtx.fillRect(0, 0, 256, 256);
     speckle(floorCtx, 256, 256, 1400, day ? 0.05 : 0.07);
     const floorTex = new THREE.CanvasTexture(floorCanvas);
@@ -200,17 +207,27 @@ function RegistryRoomGL({ room }: { room: EnvironmentRoom }) {
     const distanceToEye = (x: number, z: number) => Math.hypot(x - EYE_X, z - EYE_Z);
 
     // ---- Materials ----
-    const wallMat = new THREE.MeshStandardMaterial({ map: wallTex, roughness: 0.95 });
-    const floorMat = new THREE.MeshStandardMaterial({ map: floorTex, roughness: 0.98 });
+    const wallMat = new THREE.MeshStandardMaterial({
+      map: wallTex,
+      color: isMotherland ? (day ? 0xe7ede2 : 0x8ea99b) : 0xffffff,
+      roughness: 0.95,
+    });
+    const floorMat = new THREE.MeshStandardMaterial({
+      map: floorTex,
+      color: isMotherland ? (day ? 0xb88d7f : 0x5d3830) : 0xffffff,
+      roughness: 0.98,
+    });
     const trimMat = new THREE.MeshStandardMaterial({
-      color: day ? 0x4a443c : 0x241f19,
-      roughness: 0.7,
+      color: isMotherland ? (day ? 0x5b514b : 0x2c2224) : day ? 0x4a443c : 0x241f19,
+      roughness: isMotherland ? 0.52 : 0.7,
+      metalness: isMotherland ? 0.18 : 0,
     });
     const jambMat = new THREE.MeshStandardMaterial({
-      color: 0x8a5a22,
-      roughness: 0.6,
-      emissive: 0x5c3a10,
-      emissiveIntensity: 0.35,
+      color: isMotherland ? 0x8d6a78 : 0x8a5a22,
+      roughness: isMotherland ? 0.42 : 0.6,
+      metalness: isMotherland ? 0.28 : 0,
+      emissive: isMotherland ? 0x4f3044 : 0x5c3a10,
+      emissiveIntensity: isMotherland ? 0.22 : 0.35,
     });
 
     // ---- Room shell (12 wide x 3.4 high x 14 deep, door wall at z=7) ----
@@ -251,6 +268,64 @@ function RegistryRoomGL({ room }: { room: EnvironmentRoom }) {
     ceiling.rotation.x = Math.PI / 2;
     ceiling.position.y = 3.4;
     scene.add(ceiling);
+
+    // Small construction details make the room read as a built interior rather
+    // than four floating planes: a continuous skirting line, ceiling cove and
+    // a restrained inset floor field. MOTHERLand gets a softer pavilion datum
+    // in muted plum, sage and terracotta instead of a generic black-box room.
+    const architecturalMat = new THREE.MeshStandardMaterial({
+      color: isMotherland ? 0x8d6a78 : day ? 0x9a8b78 : 0x5f4939,
+      roughness: 0.38,
+      metalness: 0.42,
+      emissive: isMotherland ? 0x2b1728 : 0x120d09,
+      emissiveIntensity: isMotherland ? 0.18 : 0.08,
+    });
+    const skirting = new THREE.Mesh(new THREE.BoxGeometry(11.94, 0.13, 0.08), architecturalMat);
+    skirting.position.set(0, 0.08, -6.92);
+    scene.add(skirting);
+    const leftSkirting = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.13, 13.84), architecturalMat);
+    leftSkirting.position.set(-5.92, 0.08, 0);
+    scene.add(leftSkirting);
+    const rightSkirting = leftSkirting.clone();
+    rightSkirting.position.x = 5.92;
+    scene.add(rightSkirting);
+    const cove = new THREE.Mesh(new THREE.BoxGeometry(11.94, 0.06, 0.12), architecturalMat);
+    cove.position.set(0, 3.34, -6.92);
+    scene.add(cove);
+    const floorInset = new THREE.Mesh(
+      new THREE.PlaneGeometry(isMotherland ? 9.2 : 10.4, isMotherland ? 7.2 : 10.8),
+      new THREE.MeshStandardMaterial({
+        color: isMotherland ? (day ? 0x6e4d4b : 0x2d1a1d) : day ? 0x62584f : 0x17100d,
+        roughness: 0.88,
+        metalness: 0.04,
+      }),
+    );
+    floorInset.rotation.x = -Math.PI / 2;
+    floorInset.position.set(0, 0.012, -0.3);
+    scene.add(floorInset);
+
+    if (isMotherland) {
+      const pavilionMat = new THREE.MeshStandardMaterial({
+        color: day ? 0xd1b1b2 : 0x754b63,
+        roughness: 0.46,
+        metalness: 0.18,
+        emissive: 0x301b2b,
+        emissiveIntensity: day ? 0.06 : 0.22,
+      });
+      const pavilion = new THREE.Mesh(new THREE.CylinderGeometry(2.35, 2.5, 0.08, 48), pavilionMat);
+      pavilion.position.set(0, 0.06, -4.9);
+      scene.add(pavilion);
+      const pavilionRing = new THREE.Mesh(
+        new THREE.TorusGeometry(2.35, 0.045, 12, 64),
+        architecturalMat,
+      );
+      pavilionRing.rotation.x = Math.PI / 2;
+      pavilionRing.position.set(0, 0.13, -4.9);
+      scene.add(pavilionRing);
+      const pavilionLight = new THREE.PointLight(0xdba7c0, day ? 2.2 : 3.8, 6, 2);
+      pavilionLight.position.set(0, 1.6, -4.9);
+      scene.add(pavilionLight);
+    }
 
     // ---- Lighting, driven by the room's declared preset ----
     const L = room.lighting;

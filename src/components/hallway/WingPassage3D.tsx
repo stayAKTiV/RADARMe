@@ -45,6 +45,53 @@ function speckle(
   }
 }
 
+const PASSAGE_BANNER_SOURCES = [
+  "/media/framer-home/shutter-hero.webp",
+  "/media/radar-assets/playlist-lagos-live.jpg",
+] as const;
+
+function createBannerFallbackTexture(label: string, accent: string): THREE.CanvasTexture {
+  const [canvas, ctx] = makeCanvas(640, 320);
+  const gradient = ctx.createLinearGradient(0, 0, 640, 320);
+  gradient.addColorStop(0, "#17131a");
+  gradient.addColorStop(0.55, "#392126");
+  gradient.addColorStop(1, accent);
+  ctx.fillStyle = gradient;
+  ctx.fillRect(0, 0, 640, 320);
+  ctx.fillStyle = "rgba(255,255,255,0.08)";
+  for (let x = -320; x < 720; x += 54) ctx.fillRect(x, 0, 2, 320);
+  ctx.fillStyle = "#fff7e7";
+  ctx.font = "700 30px system-ui, sans-serif";
+  ctx.fillText("LIVE ON RADAR", 34, 62);
+  ctx.fillStyle = "rgba(255,247,231,0.76)";
+  ctx.font = "500 24px system-ui, sans-serif";
+  ctx.fillText(label, 34, 106);
+  ctx.fillStyle = accent;
+  ctx.fillRect(34, 250, 190, 5);
+  const texture = new THREE.CanvasTexture(canvas);
+  texture.colorSpace = THREE.SRGBColorSpace;
+  return texture;
+}
+
+function createBannerOverlayTexture(): THREE.CanvasTexture {
+  const [canvas, ctx] = makeCanvas(640, 320);
+  const top = ctx.createLinearGradient(0, 0, 0, 82);
+  top.addColorStop(0, "rgba(5,7,12,0.78)");
+  top.addColorStop(1, "rgba(5,7,12,0)");
+  ctx.fillStyle = top;
+  ctx.fillRect(0, 0, 640, 82);
+  ctx.fillStyle = "#ff5b57";
+  ctx.beginPath();
+  ctx.arc(28, 30, 7, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.fillStyle = "rgba(255,255,255,0.92)";
+  ctx.font = "700 22px system-ui, sans-serif";
+  ctx.fillText("LIVE · RADAR SIGNAL", 48, 38);
+  const texture = new THREE.CanvasTexture(canvas);
+  texture.colorSpace = THREE.SRGBColorSpace;
+  return texture;
+}
+
 /**
  * Enclosed wing passageway, fully in the studio's 3D language.
  * You open the door, walk down a narrow enclosed corridor that still reads as
@@ -256,6 +303,104 @@ function WingPassageGL({
     runner.position.set(0, 0.011, -0.4);
     scene.add(runner);
 
+    // ---- Integrated live visual banners (one on each passage wall) ----
+    // These are deliberately Three.js surfaces, not DOM cards. The local
+    // imagery keeps the passage reliable offline; the generated fallback is
+    // already visible while an image is loading or if an asset is unavailable.
+    const bannerTextures = new Set<THREE.Texture>();
+    const bannerGlowMats: THREE.MeshStandardMaterial[] = [];
+    const bannerOverlayTexture = createBannerOverlayTexture();
+    bannerTextures.add(bannerOverlayTexture);
+    const bannerLoader = new THREE.TextureLoader();
+    let disposed = false;
+
+    const addBanner = (side: "left" | "right", z: number, source: string, label: string) => {
+      const accent = side === "left" ? "#d9a441" : "#79c7ff";
+      const fallback = createBannerFallbackTexture(label, accent);
+      bannerTextures.add(fallback);
+      const screenMat = new THREE.MeshStandardMaterial({
+        map: fallback,
+        color: 0xffffff,
+        roughness: 0.42,
+        metalness: 0.08,
+        emissive: new THREE.Color(accent),
+        emissiveIntensity: isDark ? 0.16 : 0.06,
+      });
+      bannerGlowMats.push(screenMat);
+
+      const group = new THREE.Group();
+      group.position.set(side === "left" ? -1.245 : 1.245, 1.72, z);
+      group.rotation.y = side === "left" ? Math.PI / 2 : -Math.PI / 2;
+
+      const back = new THREE.Mesh(
+        new THREE.BoxGeometry(1.98, 1.22, 0.08),
+        new THREE.MeshStandardMaterial({
+          color: isDark ? 0x111722 : 0x2b2521,
+          roughness: 0.3,
+          metalness: 0.72,
+        }),
+      );
+      back.position.z = -0.035;
+      group.add(back);
+
+      const screen = new THREE.Mesh(new THREE.PlaneGeometry(1.78, 0.89), screenMat);
+      screen.position.z = 0.055;
+      group.add(screen);
+
+      const overlay = new THREE.Mesh(
+        new THREE.PlaneGeometry(1.78, 0.89),
+        new THREE.MeshBasicMaterial({
+          map: bannerOverlayTexture,
+          transparent: true,
+          depthWrite: false,
+        }),
+      );
+      overlay.position.z = 0.064;
+      overlay.renderOrder = 2;
+      group.add(overlay);
+
+      const railMat = new THREE.MeshStandardMaterial({
+        color: new THREE.Color(accent),
+        emissive: new THREE.Color(accent),
+        emissiveIntensity: isDark ? 0.8 : 0.35,
+        roughness: 0.28,
+        metalness: 0.7,
+      });
+      const railTop = new THREE.Mesh(new THREE.BoxGeometry(2.06, 0.045, 0.12), railMat);
+      railTop.position.set(0, 0.64, 0.02);
+      const railBottom = new THREE.Mesh(new THREE.BoxGeometry(2.06, 0.045, 0.12), railMat);
+      railBottom.position.set(0, -0.64, 0.02);
+      group.add(railTop, railBottom);
+      scene.add(group);
+
+      bannerLoader.load(
+        source,
+        (texture) => {
+          if (disposed) {
+            texture.dispose();
+            return;
+          }
+          texture.colorSpace = THREE.SRGBColorSpace;
+          texture.anisotropy = Math.min(renderer.capabilities.getMaxAnisotropy(), 4);
+          const previous = screenMat.map;
+          screenMat.map = texture;
+          screenMat.needsUpdate = true;
+          bannerTextures.add(texture);
+          if (previous) {
+            previous.dispose();
+            bannerTextures.delete(previous);
+          }
+        },
+        undefined,
+        () => {
+          // The deterministic canvas fallback remains on the screen.
+        },
+      );
+    };
+
+    addBanner("left", 1.25, PASSAGE_BANNER_SOURCES[0], "Visual stories from the studio");
+    addBanner("right", -1.35, PASSAGE_BANNER_SOURCES[1], "Music, culture, and live moments");
+
     // ---- Lighting ----
     scene.add(
       new THREE.HemisphereLight(
@@ -459,7 +604,6 @@ function WingPassageGL({
     let moved = 0;
     let lastX = 0;
     let lastY = 0;
-    let disposed = false;
     let hoveredDoor = -1;
     const start = performance.now();
     const clock = new THREE.Clock();
@@ -617,6 +761,11 @@ function WingPassageGL({
       pitch += (targetPitch - pitch) * k;
       camera.rotation.set(pitch, yaw, 0);
 
+      const bannerPulse = 0.13 + (Math.sin(now * 0.0022) + 1) * 0.035;
+      bannerGlowMats.forEach((material) => {
+        material.emissiveIntensity = isDark ? bannerPulse : bannerPulse * 0.38;
+      });
+
       renderer.render(scene, camera);
     };
     const unregisterFrameLoop = sharedWorld.registerFrameLoop(tick);
@@ -646,6 +795,7 @@ function WingPassageGL({
       mats.forEach((m) => m.dispose());
       wallTex.dispose();
       floorTex.dispose();
+      bannerTextures.forEach((texture) => texture.dispose());
       sharedWorld.detachCanvas(container);
     };
   }, [wing, sharedWorld]);

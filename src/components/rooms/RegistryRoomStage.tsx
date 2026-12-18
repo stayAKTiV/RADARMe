@@ -6,6 +6,7 @@ import { ROOMS } from "@/config/environment/rooms";
 import type { Destination, EnvironmentRoom, RoomId } from "@/config/environment/types";
 import { useTheme } from "@/lib/theme";
 import { createRoomTextureQueue } from "./roomTextureQueue";
+import { RADAR_COIN_DATA_URI } from "@/features/radarstore/coinAsset";
 
 /**
  * RegistryRoomStage — the L1 environment layer, rendered from data.
@@ -81,8 +82,18 @@ function plaqueTexture(label: string, accent: string): THREE.CanvasTexture {
   return tex;
 }
 
-export function RegistryRoomStage({ roomId }: { roomId: RoomId }) {
+export function RegistryRoomStage({
+  roomId,
+  onHotspotActivate,
+}: {
+  roomId: RoomId;
+  /** Optional in-room handler. When it returns true the hotspot is handled
+   *  without leaving the room (used by RADARStore's Services/Wallet panels). */
+  onHotspotActivate?: (hotspotId: string) => boolean;
+}) {
   const room: EnvironmentRoom = ROOMS[roomId];
+  const activateRef = useRef(onHotspotActivate);
+  activateRef.current = onHotspotActivate;
   return (
     <ErrorBoundary
       fallback={
@@ -123,12 +134,18 @@ export function RegistryRoomStage({ roomId }: { roomId: RoomId }) {
         </section>
       }
     >
-      <RegistryRoomGL room={room} />
+      <RegistryRoomGL room={room} onHotspotActivate={activateRef} />
     </ErrorBoundary>
   );
 }
 
-function RegistryRoomGL({ room }: { room: EnvironmentRoom }) {
+function RegistryRoomGL({
+  room,
+  onHotspotActivate,
+}: {
+  room: EnvironmentRoom;
+  onHotspotActivate?: { current?: (hotspotId: string) => boolean };
+}) {
   const mountRef = useRef<HTMLDivElement | null>(null);
   const navigate = useNavigate();
   const navigateRef = useRef(navigate);
@@ -369,17 +386,105 @@ function RegistryRoomGL({ room }: { room: EnvironmentRoom }) {
       plinth.position.y = 0.46;
       group.add(plinth);
 
-      const artifactMat = new THREE.MeshStandardMaterial({
-        color: accentColor,
-        emissive: accentColor,
-        emissiveIntensity: 0.9,
-        roughness: 0.3,
-        metalness: 0.25,
-      });
-      const artifact = new THREE.Mesh(new THREE.IcosahedronGeometry(0.26, 1), artifactMat);
       const baseY = Math.max(1.15, Math.min(2.2, hs.position.y));
-      artifact.position.y = baseY;
-      group.add(artifact);
+      let artifact: THREE.Mesh;
+      let artifactMat: THREE.MeshStandardMaterial;
+
+      if (hs.shape === "microphone") {
+        // Floating recording microphone: capsule body, grille, collar, stand.
+        artifactMat = new THREE.MeshStandardMaterial({
+          color: 0xd7dbe0,
+          emissive: accentColor,
+          emissiveIntensity: 0.25,
+          roughness: 0.22,
+          metalness: 0.85,
+        });
+        const mic = new THREE.Group();
+        const body = new THREE.Mesh(new THREE.CapsuleGeometry(0.11, 0.26, 8, 20), artifactMat);
+        body.position.y = 0.1;
+        mic.add(body);
+        const grilleMat = new THREE.MeshStandardMaterial({
+          color: 0x9aa1a8,
+          roughness: 0.5,
+          metalness: 0.9,
+        });
+        const grille = new THREE.Mesh(new THREE.SphereGeometry(0.125, 20, 14), grilleMat);
+        grille.position.y = 0.3;
+        mic.add(grille);
+        const collar = new THREE.Mesh(new THREE.CylinderGeometry(0.13, 0.13, 0.04, 20), grilleMat);
+        collar.position.y = 0.16;
+        mic.add(collar);
+        const stem = new THREE.Mesh(new THREE.CylinderGeometry(0.02, 0.02, 0.22, 10), grilleMat);
+        stem.position.y = -0.16;
+        mic.add(stem);
+        const foot = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.18, 0.03, 20), grilleMat);
+        foot.position.y = -0.28;
+        mic.add(foot);
+        mic.position.y = baseY;
+        group.add(mic);
+        artifact = body;
+        artifact.userData.hsIndex = index;
+        body.userData.hsIndex = index;
+        grille.userData.hsIndex = index;
+        mic.children.forEach((c) => (c.userData.hsIndex = index));
+        // Pickable proxy: the whole mic group is raycast through its meshes.
+        artifact = body;
+      } else if (hs.shape === "coin") {
+        // Floating RADAR Coin — official artwork on a double-sided disc with a
+        // metallic rim. The artwork is the supplied RADAR Coin asset.
+        artifactMat = new THREE.MeshStandardMaterial({
+          color: 0xffffff,
+          emissive: 0xbfe3ff,
+          emissiveIntensity: 0.15,
+          roughness: 0.25,
+          metalness: 0.4,
+          transparent: true,
+        });
+        const coin = new THREE.Group();
+        const faceGeo = new THREE.CircleGeometry(0.3, 48);
+        const front = new THREE.Mesh(faceGeo, artifactMat);
+        const back = new THREE.Mesh(faceGeo, artifactMat);
+        back.rotation.y = Math.PI;
+        coin.add(front, back);
+        const rimMat = new THREE.MeshStandardMaterial({
+          color: 0xffffff,
+          emissive: 0x9fd8ff,
+          emissiveIntensity: 0.5,
+          roughness: 0.1,
+          metalness: 1.0,
+        });
+        const rim = new THREE.Mesh(new THREE.TorusGeometry(0.3, 0.022, 12, 48), rimMat);
+        coin.add(rim);
+        coin.position.y = baseY;
+        group.add(coin);
+        artifact = front;
+        front.userData.hsIndex = index;
+        back.userData.hsIndex = index;
+        rim.userData.hsIndex = index;
+        // Load the official coin artwork onto both faces.
+        texLoader.load(
+          RADAR_COIN_DATA_URI,
+          (tex) => {
+            tex.colorSpace = THREE.SRGBColorSpace;
+            artifactMat.map = tex;
+            artifactMat.needsUpdate = true;
+            loadedTextures.push(tex);
+          },
+          undefined,
+          () => undefined,
+        );
+      } else {
+        artifactMat = new THREE.MeshStandardMaterial({
+          color: accentColor,
+          emissive: accentColor,
+          emissiveIntensity: 0.9,
+          roughness: 0.3,
+          metalness: 0.25,
+        });
+        artifact = new THREE.Mesh(new THREE.IcosahedronGeometry(0.26, 1), artifactMat);
+        artifact.position.y = baseY;
+        group.add(artifact);
+      }
 
       const ringMat = new THREE.MeshStandardMaterial({
         color: accentColor,
@@ -428,6 +533,16 @@ function RegistryRoomGL({ room }: { room: EnvironmentRoom }) {
         plinth.userData.hsIndex = index;
         exhibit.pickables.push(artifact, plinth);
         pickables.push(artifact, plinth);
+        if (hs.shape) {
+          group.traverse((obj) => {
+            if (obj instanceof THREE.Mesh && obj !== artifact && obj !== plinth) {
+              obj.userData.hsIndex = index;
+              exhibit.pickables.push(obj);
+              pickables.push(obj);
+              hoverables.push(obj);
+            }
+          });
+        }
       }
       hoverables.push(artifact, plinth);
       exhibits.push(exhibit);
@@ -518,7 +633,9 @@ function RegistryRoomGL({ room }: { room: EnvironmentRoom }) {
 
     function activate(hsIndex: number) {
       const hs = room.hotspots[hsIndex];
-      if (!hs || !hs.destinationId) return;
+      if (!hs) return;
+      if (onHotspotActivate?.current?.(hs.id)) return;
+      if (!hs.destinationId) return;
       const dest = room.destinations.find((d) => d.id === hs.destinationId);
       if (!dest || dest.status === "pending") return;
       if (dest.kind === "external" && dest.externalUrl) {
@@ -670,6 +787,8 @@ function RegistryRoomGL({ room }: { room: EnvironmentRoom }) {
       renderer.dispose();
       container.innerHTML = "";
     };
+    // onHotspotActivate is a ref so the room lifecycle is not rebuilt on re-render.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [room]);
 
   return (

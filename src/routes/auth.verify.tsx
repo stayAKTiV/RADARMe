@@ -4,6 +4,7 @@ import { MailCheck, ArrowRight } from "lucide-react";
 import { Button } from "@/components/radar";
 import { AuthLayout, FormError } from "@/components/auth/AuthLayout";
 import { useAuth } from "@/lib/auth";
+import { peekDevVerificationCode } from "@/lib/session.functions";
 
 export const Route = createFileRoute("/auth/verify")({
   head: () => ({
@@ -24,7 +25,22 @@ function VerifyRoute() {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [resentAt, setResentAt] = useState<number | null>(null);
+  const [devCode, setDevCode] = useState<string | null>(null);
   const refs = useRef<Array<HTMLInputElement | null>>([]);
+
+  useEffect(() => {
+    let cancelled = false;
+    peekDevVerificationCode()
+      .then((result) => {
+        if (!cancelled) setDevCode(result.code);
+      })
+      .catch(() => {
+        // Without a code the page simply behaves like production.
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, []);
 
   useEffect(() => {
     refs.current[0]?.focus();
@@ -101,6 +117,18 @@ function VerifyRoute() {
             <MailCheck size={28} />
           </span>
         </div>
+
+        {devCode && (
+          <p
+            data-testid="dev-verification-code"
+            className="rounded-2xl bg-surface-2 px-4 py-3 text-center text-sm text-muted-foreground hairline"
+          >
+            No email provider is connected in this environment, so the code is shown here:{" "}
+            <span data-testid="dev-verification-code-value" className="font-mono text-gold">
+              {devCode}
+            </span>
+          </p>
+        )}
 
         <div className="flex justify-between gap-2" onPaste={onPaste}>
           {digits.map((d, i) => (

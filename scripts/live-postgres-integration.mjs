@@ -24,7 +24,7 @@
  */
 
 import { execFile } from "node:child_process";
-import { readdir } from "node:fs/promises";
+import { readFile, readdir } from "node:fs/promises";
 import { promisify } from "node:util";
 
 const execFileAsync = promisify(execFile);
@@ -211,12 +211,31 @@ async function activeCount(eventId) {
 // ---------------------------------------------------------------------------
 console.log("\n== Phase 3: migration rehearsal ==");
 const applied = await resetSchema();
-check(applied.length === 3, `applied ${applied.length} migrations in order: ${applied.join(", ")}`);
+// The foundational migrations must exist and stay in their original order;
+// later migrations are free to accumulate, so the count is not pinned.
+const requiredPrefixes = ["0001_", "0002_", "0003_", "0004_"];
+check(
+  requiredPrefixes.every((prefix, i) => applied[i]?.startsWith(prefix)),
+  `applied ${applied.length} migrations in order: ${applied.join(", ")}`,
+);
+
+// The expected schema is derived from the migrations themselves: every table
+// those files create must exist, and nothing else may.
+const migrationSql = (
+  await Promise.all(applied.map((name) => readFile(new URL(name, MIGRATIONS), "utf8")))
+).join("\n");
+const expectedTables = [
+  ...new Set(
+    [...migrationSql.matchAll(/create\s+table\s+(?:if\s+not\s+exists\s+)?public\.(\w+)/gi)].map(
+      (match) => match[1],
+    ),
+  ),
+].sort();
 
 const tables = await psql(
   "select string_agg(tablename, ',' order by tablename) from pg_tables where schemaname='public';",
 );
-check(tables === "event_registrations,events,users", `tables present: ${tables}`);
+check(tables === expectedTables.join(","), `tables present: ${tables}`);
 
 const rls = await psql(
   "select string_agg(relname || '=' || relrowsecurity, ',' order by relname) from pg_class where relname in ('users','events','event_registrations') and relkind='r';",

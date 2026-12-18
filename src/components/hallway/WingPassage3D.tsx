@@ -7,6 +7,12 @@ import { createArchitecturalDoorSignTexture } from "./hallwayTextures";
 import { useSharedWorldRenderer } from "@/lib/world/SharedWorldRendererContext";
 import { configureSharedRenderer } from "@/lib/world/rendererConfig";
 import { createPbrSurface } from "@/lib/world/roomMaterials";
+import {
+  drawInstagramPost,
+  fetchInstagramFeed,
+  loadFeedImage,
+  type InstagramPost,
+} from "@/lib/instagramFeed";
 
 interface WingPassage3DProps {
   wing: StudioDoorway;
@@ -315,9 +321,19 @@ function WingPassageGL({
     const bannerLoader = new THREE.TextureLoader();
     let disposed = false;
 
-    const addBanner = (side: "left" | "right", z: number, source: string, label: string) => {
+    const addBanner = (
+      side: "left" | "right",
+      z: number,
+      source: string,
+      label: string,
+      live?: {
+        canvas: HTMLCanvasElement;
+        ctx: CanvasRenderingContext2D;
+        texture: THREE.CanvasTexture;
+      },
+    ) => {
       const accent = side === "left" ? "#d9a441" : "#79c7ff";
-      const fallback = createBannerFallbackTexture(label, accent);
+      const fallback = live ? live.texture : createBannerFallbackTexture(label, accent);
       bannerTextures.add(fallback);
       const screenMat = new THREE.MeshStandardMaterial({
         map: fallback,
@@ -374,6 +390,21 @@ function WingPassageGL({
       group.add(railTop, railBottom);
       scene.add(group);
 
+      if (live) {
+        // Live panel: the canvas texture is already on the screen; the static
+        // image is drawn into it first as the offline fallback, then the
+        // Instagram feed replaces it when a token is configured.
+        const img = new Image();
+        img.crossOrigin = "anonymous";
+        img.onload = () => {
+          if (disposed) return;
+          live.ctx.drawImage(img, 0, 0, 640, 320);
+          live.texture.needsUpdate = true;
+        };
+        img.src = source;
+        return;
+      }
+
       bannerLoader.load(
         source,
         (texture) => {
@@ -400,7 +431,59 @@ function WingPassageGL({
     };
 
     addBanner("left", 1.25, PASSAGE_BANNER_SOURCES[0], "Visual stories from the studio");
-    addBanner("right", -1.35, PASSAGE_BANNER_SOURCES[1], "Music, culture, and live moments");
+
+    // Right wall: live Instagram panel. A canvas texture is the screen surface;
+    // it shows the static fallback until the feed answers, then rotates posts.
+    const socialCanvas = document.createElement("canvas");
+    socialCanvas.width = 640;
+    socialCanvas.height = 320;
+    const socialCtx = socialCanvas.getContext("2d");
+    const socialTexture = new THREE.CanvasTexture(socialCanvas);
+    socialTexture.colorSpace = THREE.SRGBColorSpace;
+    if (socialCtx) {
+      const g = socialCtx.createLinearGradient(0, 0, 640, 320);
+      g.addColorStop(0, "#17131a");
+      g.addColorStop(0.55, "#392126");
+      g.addColorStop(1, "#79c7ff");
+      socialCtx.fillStyle = g;
+      socialCtx.fillRect(0, 0, 640, 320);
+      socialCtx.fillStyle = "#fff7e7";
+      socialCtx.font = "700 30px system-ui, sans-serif";
+      socialCtx.fillText("LIVE ON RADAR", 34, 62);
+      socialCtx.fillStyle = "rgba(255,247,231,0.76)";
+      socialCtx.font = "500 24px system-ui, sans-serif";
+      socialCtx.fillText("Music, culture, and live moments", 34, 106);
+    }
+    addBanner("right", -1.35, PASSAGE_BANNER_SOURCES[1], "Music, culture, and live moments", {
+      canvas: socialCanvas,
+      ctx: socialCtx as CanvasRenderingContext2D,
+      texture: socialTexture,
+    });
+
+    // Fetch the live feed once; rotate posts on the social panel every 8s.
+    let socialTimer: ReturnType<typeof setInterval> | undefined;
+    const socialAbort = new AbortController();
+    if (socialCtx) {
+      void fetchInstagramFeed(socialAbort.signal).then(async (feed) => {
+        if (disposed || feed.source !== "instagram" || feed.posts.length === 0) return;
+        const loaded: Array<{ post: InstagramPost; image: HTMLImageElement | null }> = [];
+        for (const post of feed.posts) {
+          const image = await loadFeedImage(post.imageUrl);
+          if (disposed) return;
+          loaded.push({ post, image });
+        }
+        if (loaded.length === 0) return;
+        let index = 0;
+        const show = () => {
+          const item = loaded[index % loaded.length];
+          drawInstagramPost(socialCtx, item.post, item.image, "#79c7ff");
+          socialTexture.needsUpdate = true;
+          index += 1;
+        };
+        show();
+        socialTimer = setInterval(show, 8000);
+      });
+    }
 
     // ---- Lighting ----
     scene.add(
@@ -773,6 +856,8 @@ function WingPassageGL({
 
     return () => {
       disposed = true;
+      socialAbort.abort();
+      if (socialTimer) clearInterval(socialTimer);
       unregisterFrameLoop();
       domEl.removeEventListener("pointerdown", onPointerDown);
       window.removeEventListener("pointermove", onPointerMove);

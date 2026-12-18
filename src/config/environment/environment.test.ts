@@ -256,6 +256,8 @@ test("the distribution room has its own route, separate from radarmusic", () => 
   assert.equal(music!.path, "/radarmusic");
   assert.equal(dist!.access, "restricted");
   assert.equal(music!.access, "public");
+  assert.match(music!.responsibility, /celestial room/i);
+  assert.equal(music!.gap, undefined, "RADARMusic must not retain the obsolete distribution gap");
 });
 
 test("the distribution route exists and renders the restricted studio", () => {

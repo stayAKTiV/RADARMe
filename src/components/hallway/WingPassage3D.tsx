@@ -469,6 +469,7 @@ function WingPassageGL({
       const accent = safeAccent(door.accentHex);
       const layout = getWingDoorLayout(idx, doors.length);
       const xCenter = layout.xCenter;
+      const scaleX = layout.scaleX;
       const accentColor = new THREE.Color(accent);
 
       const hinge = new THREE.Group();
@@ -479,14 +480,14 @@ function WingPassageGL({
         roughness: 0.72,
         metalness: 0.16,
       });
-      const leaf = new THREE.Mesh(new THREE.BoxGeometry(1.0, 2.2, 0.07), leafMat);
+      const leaf = new THREE.Mesh(new THREE.BoxGeometry(scaleX, 2.2, 0.07), leafMat);
       leaf.position.set(layout.leafOffsetX, 1.1, 0);
       leaf.userData.doorIndex = idx;
       hinge.add(leaf);
       pickables.push(leaf);
 
       const inset = new THREE.Mesh(
-        new THREE.BoxGeometry(0.78, 1.72, 0.018),
+        new THREE.BoxGeometry(0.78 * scaleX, 1.72, 0.018),
         new THREE.MeshStandardMaterial({
           color: isDark ? 0x151a23 : 0x090807,
           roughness: 0.48,
@@ -505,24 +506,24 @@ function WingPassageGL({
         roughness: 0.36,
         metalness: 0.62,
       });
-      const stripLeft = new THREE.Mesh(new THREE.BoxGeometry(0.06, 2.36, 0.1), trim);
-      stripLeft.position.set(xCenter - 0.55, 1.15, -5.48);
+      const stripLeft = new THREE.Mesh(new THREE.BoxGeometry(0.06 * scaleX, 2.36, 0.1), trim);
+      stripLeft.position.set(xCenter - 0.55 * scaleX, 1.15, -5.48);
       stripLeft.userData.doorIndex = idx;
       scene.add(stripLeft);
       pickables.push(stripLeft);
-      const stripRight = new THREE.Mesh(new THREE.BoxGeometry(0.06, 2.36, 0.1), trim);
-      stripRight.position.set(xCenter + 0.55, 1.15, -5.48);
+      const stripRight = new THREE.Mesh(new THREE.BoxGeometry(0.06 * scaleX, 2.36, 0.1), trim);
+      stripRight.position.set(xCenter + 0.55 * scaleX, 1.15, -5.48);
       stripRight.userData.doorIndex = idx;
       scene.add(stripRight);
       pickables.push(stripRight);
-      const stripTop = new THREE.Mesh(new THREE.BoxGeometry(1.16, 0.06, 0.1), trim);
+      const stripTop = new THREE.Mesh(new THREE.BoxGeometry(1.16 * scaleX, 0.06, 0.1), trim);
       stripTop.position.set(xCenter, 2.33, -5.48);
       stripTop.userData.doorIndex = idx;
       scene.add(stripTop);
       pickables.push(stripTop);
 
       const threshold = new THREE.Mesh(
-        new THREE.BoxGeometry(1.16, 0.045, 0.22),
+        new THREE.BoxGeometry(1.16 * scaleX, 0.045, 0.22),
         new THREE.MeshStandardMaterial({
           color: isDark ? 0x9b7a48 : 0x70583e,
           roughness: 0.34,
@@ -533,7 +534,7 @@ function WingPassageGL({
       scene.add(threshold);
 
       const plaque = new THREE.Mesh(
-        new THREE.PlaneGeometry(1.08, 0.4),
+        new THREE.PlaneGeometry(1.08 * scaleX, 0.4 * scaleX),
         new THREE.MeshBasicMaterial({
           map: createArchitecturalDoorSignTexture(
             {

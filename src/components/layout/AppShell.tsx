@@ -308,11 +308,10 @@ function StudioAppFrame({ children }: { children: ReactNode }) {
             </picture>
           </Link>
 
-          <div className="studio-hallway-mode-switch" role="tablist" aria-label="Studio view mode">
+          <div className="studio-hallway-mode-switch" role="group" aria-label="Studio view mode">
             <button
               type="button"
-              role="tab"
-              aria-selected={isHallwayHome && !mapOpen && !activeWing}
+              aria-pressed={isHallwayHome && !mapOpen && !activeWing}
               onClick={handleSwitchToHallway}
               className={`studio-hallway-mode-btn ${isHallwayHome && !mapOpen && !activeWing ? "is-active" : ""}`}
               data-testid="hallway-home-tab"
@@ -321,8 +320,7 @@ function StudioAppFrame({ children }: { children: ReactNode }) {
             </button>
             <button
               type="button"
-              role="tab"
-              aria-selected={mapOpen}
+              aria-pressed={mapOpen}
               onClick={() => {
                 setActiveWing(null);
                 setMapOpen(true);

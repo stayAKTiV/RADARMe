@@ -73,6 +73,8 @@ export interface WingDoorLayout {
   xCenter: number;
   hingeX: number;
   leafOffsetX: number;
+  /** Horizontal scale needed to keep the visible door assembly inside its bay. */
+  scaleX: number;
 }
 
 /** Evenly lay out every branch door; supports the registry's two- or three-door wings. */
@@ -82,8 +84,15 @@ export function getWingDoorLayout(
   corridorWidth = 2.6,
 ): WingDoorLayout {
   if (count < 1 || index < 0 || index >= count) throw new RangeError("Invalid wing door index");
-  const gap = corridorWidth / (count + 1);
-  const xCenter = -corridorWidth / 2 + gap * (index + 1);
+  const sideClearance = 0.06;
+  const bayWidth = (corridorWidth - sideClearance * 2) / count;
+  const xCenter = -corridorWidth / 2 + sideClearance + bayWidth * (index + 0.5);
+  const scaleX = Math.min(1, Math.max(0.45, (bayWidth - 0.08) / 1.16));
   const side = xCenter < 0 ? -1 : 1;
-  return { xCenter, hingeX: xCenter - side * 0.5, leafOffsetX: side * 0.5 };
+  return {
+    xCenter,
+    hingeX: xCenter - side * 0.5 * scaleX,
+    leafOffsetX: side * 0.5 * scaleX,
+    scaleX,
+  };
 }

@@ -74,12 +74,12 @@
   --color-gold-soft: var(--gold-soft);
   --color-gold-foreground: var(--gold-foreground);
   --color-hairline: var(--hairline);
-  --font-display: "Space Grotesk", ui-sans-serif, system-ui, sans-serif;
-  --font-sans: "Inter", ui-sans-serif, system-ui, sans-serif;
+  --font-display: "Archivo", ui-sans-serif, system-ui, sans-serif;
+  --font-sans: "Archivo", ui-sans-serif, system-ui, sans-serif;
   --shadow-elev-1: 0 1px 0 0 oklch(1 0 0 / 0.04) inset, 0 1px 2px 0 oklch(0 0 0 / 0.4);
   --shadow-elev-2: 0 1px 0 0 oklch(1 0 0 / 0.05) inset, 0 8px 24px -6px oklch(0 0 0 / 0.55);
-  --shadow-glow-gold: 0 0 0 1px oklch(1 0 0 / 0.35), 0 8px 28px -8px oklch(1 0 0 / 0.28);
-  --gradient-radial-gold: radial-gradient(60% 60% at 50% 40%, oklch(1 0 0 / 0.16), transparent 70%);
+  --shadow-glow-gold: 0 0 0 1px oklch(0.78 0.12 78 / 0.42), 0 8px 28px -8px oklch(0.78 0.12 78 / 0.32);
+  --gradient-radial-gold: radial-gradient(60% 60% at 50% 40%, oklch(0.78 0.12 78 / 0.18), transparent 70%);
   --gradient-surface: linear-gradient(180deg, oklch(0.16 0 0), oklch(0.12 0 0));
 }
 
@@ -115,10 +115,8 @@
   --radar-radius-pill: 9999px;
   --radius: 0.875rem;
 
-  --font-display:
-    -apple-system, BlinkMacSystemFont, "SF Pro Display", "SF Pro Text", "Inter", sans-serif;
-  --font-sans:
-    -apple-system, BlinkMacSystemFont, "SF Pro Display", "SF Pro Text", "Inter", sans-serif;
+  --font-display: "Archivo", ui-sans-serif, system-ui, sans-serif;
+  --font-sans: "Archivo", ui-sans-serif, system-ui, sans-serif;
   --font-hallway-display: "Oswald", "Archivo", ui-sans-serif, sans-serif;
   --font-hallway-serif: "Newsreader", Georgia, serif;
   --font-hallway-mono: "DM Mono", "Space Mono", ui-monospace, monospace;
@@ -147,10 +145,10 @@
   --accent: oklch(0.985 0 0);
   --accent-foreground: oklch(0.13 0 0);
 
-  --gold: oklch(0.985 0 0);
-  --gold-soft: oklch(0.9 0 0);
+  --gold: oklch(0.78 0.12 78);
+  --gold-soft: oklch(0.32 0.045 78);
   --gold-foreground: oklch(0.13 0 0);
-  --gold-text: oklch(0.985 0 0);
+  --gold-text: oklch(0.84 0.09 82);
 
   --destructive: oklch(0.64 0.22 25);
   --destructive-foreground: oklch(0.985 0 0);
@@ -218,10 +216,10 @@
   --accent: oklch(0.985 0 0);
   --accent-foreground: oklch(0.14 0 0);
 
-  --gold: oklch(0.985 0 0);
-  --gold-soft: oklch(0.92 0 0);
-  --gold-foreground: oklch(0.14 0 0);
-  --gold-text: oklch(0.24 0 0);
+  --gold: oklch(0.48 0.1 73);
+  --gold-soft: oklch(0.93 0.035 82);
+  --gold-foreground: oklch(0.99 0 0);
+  --gold-text: oklch(0.38 0.07 73);
 
   --destructive: oklch(0.58 0.22 25);
   --destructive-foreground: oklch(0.99 0 0);

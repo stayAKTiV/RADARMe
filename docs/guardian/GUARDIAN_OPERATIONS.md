@@ -1,101 +1,150 @@
 # Guardian — Operations Guide
 
-**Status:** Phase 1 (core library). Guardian is not yet wired to a runtime;
-this document describes what exists today, how to verify it, and exactly what
-is required to bring it online.
+**Status:** Phase 2 (runtime-integrated). Guardian runs inside the RADARMe
+server runtime, ingests GitHub webhooks securely, persists its operational
+memory to Supabase Postgres, gates releases against a recorded regression
+baseline, and exposes live operational data to the owner at `/guardian`.
 
 ---
 
 ## 1. Verifying Guardian locally
 
 ```bash
-npm run typecheck        # TypeScript, strict
-npm run lint             # ESLint + Prettier
-npm run test:contract    # all suites, including src/guardian/*.test.ts
-npm run build            # production bundle
+npm run typecheck              # TypeScript, strict
+npm run lint                   # ESLint + Prettier
+npm run test:contract          # all suites, including src/guardian/*.test.ts
+npm run test:migrations        # migration safety validation
+npm run guardian:regression-gate  # compare contract results against the baseline
+npm run guardian:audit         # repository invariant audit
+npm run build                  # production bundle
 ```
 
 Guardian adds **zero dependencies**; its suites run in the existing contract
-runner (`node scripts/run-contract-tests.mjs`) and are picked up by CI
-automatically — no workflow changes were needed.
+runner (`node scripts/run-contract-tests.mjs`) and the regression gate runs in
+the Guardian CI workflow (`.github/workflows/radarme-guardian.yml`).
 
-## 2. Using the library
+## 2. Runtime integration
+
+- `src/server.ts` intercepts `POST /api/guardian/webhook` before the TanStack
+  pipeline and boots the process-wide runtime (`getGuardianRuntime`).
+- The runtime singleton is held on `globalThis` under a Symbol registry key:
+  hot reloads and repeated server-entry invocations reuse the same instance
+  and never duplicate background workers.
+- Background jobs run under a per-label single-worker rule and a global
+  concurrency ceiling (`GuardianRuntime.runJob`).
+- Server-only code is fenced with `@tanstack/react-start/server-only`
+  (`runtime.singleton.server.ts`, `persistence.supabase.server.ts`,
+  `webhookEndpoint.server.ts`); the dashboard reaches it only through
+  `createServerFn` handlers (`dashboard.functions.ts`).
+
+## 3. Required configuration (owner-provisioned; none assumed)
+
+| Variable                                     | Effect when missing                                                                       |
+| -------------------------------------------- | ----------------------------------------------------------------------------------------- |
+| `GUARDIAN_WEBHOOK_SECRET`                    | Every webhook delivery refused with 503 — Guardian fails closed                           |
+| `GUARDIAN_OWNER_IDENTITIES`                  | Comma-separated owner emails; no approval or waiver can ever be authenticated             |
+| `GUARDIAN_PERMISSION_LEVEL`                  | Defaults to `observe` (least privilege)                                                   |
+| `SUPABASE_URL` / `SUPABASE_SERVICE_ROLE_KEY` | Guardian state falls back to in-memory (non-durable) — production must configure Supabase |
+
+The webhook secret must be registered with the GitHub repository webhook
+(`https://<deployment>/api/guardian/webhook`, content type
+`application/json`, events: push, pull_request, workflow_run,
+deployment_status, release).
+
+## 4. Approvals and waivers
+
+Privileged operations require an authenticated approval:
 
 ```ts
-import { GuardianCore } from "@/guardian";
+import { ApprovalLedger, OwnerAllowlist, PermissionGate } from "@/guardian/permissions";
 
-const guardian = new GuardianCore({ permissionLevel: "approvedExecution" });
-const { ingest, task } = guardian.handleEvent({
-  id: "run-1234",
-  kind: "cicd.build.failed",
-  source: "github-actions",
-  occurredAt: new Date().toISOString(),
-  payload: { conclusion: "failure" },
+const ledger = new ApprovalLedger(new OwnerAllowlist(["rem"]));
+const recorded = ledger.record({
+  id: "gappr-1",
+  taskId: "gtask-1",
+  operation: "cache.applyCleanupManifest", // exactly the operation authorised
+  scope: "apply media-cache cleanup manifest",
+  approvedBy: "rem",
+  approvedAt: new Date().toISOString(),
+  expiresAt: new Date(Date.now() + 3600_000).toISOString(),
+  grantedTo: "guardian.core",
 });
-// ingest.status === "accepted"; task.state === "TRIAGED", task.severity === "P2"
 ```
 
-Rules encoded in the core:
+Rules enforced by the permission model:
 
-- Malformed events are rejected before triage; replays (same event id) are
-  dropped; a producer exceeding the per-window ceiling is rate-limited.
-- Informational events (`build.passed`, `commit`, …) are audited but never
-  open tasks.
-- P0/P1 events open tasks requiring **owner authorization**; Guardian can
-  triage but not approve them.
-- A task cannot reach COMPLETED without evidence covering every verification
-  criterion. Tool success alone is not completion.
+- An approval authorises exactly one operation on exactly one task for one
+  requester; mismatches are refused (`approval_operation_mismatch`,
+  `approval_task_mismatch`, `approval_requester_mismatch`).
+- Approvals expire and are single-use; a consumed approval cannot be replayed
+  (`approval_already_used`).
+- Only trusted, non-agent identities in the allowlist can issue approvals;
+  an agent identity can never approve (`approver_is_agent`,
+  `approver_not_trusted`), so Guardian cannot approve its own actions.
+- Regression waivers use the same ledger with operation `regression.waiver`,
+  require evidence, expire, and are audited; waived failures remain visible
+  in every report, and expired waivers suppress nothing.
 
-## 3. Configuration
+## 5. Webhook processing
 
-| Setting             | Where                             | Today                                                              |
-| ------------------- | --------------------------------- | ------------------------------------------------------------------ |
-| Permission level    | `GuardianCore` config             | fixed at construction; escalation is impossible by design          |
-| Webhook secret      | `GUARDIAN_WEBHOOK_SECRET` env var | **not provisioned** — Phase 2 endpoint must fail closed without it |
-| Durable state store | `GuardianStateStore` adapter      | in-memory only; D1 adapter pending owner decision                  |
+Order of defence in `src/guardian/webhookEndpoint.ts`:
 
-## 4. What requires owner approval before it can proceed
+1. POST only.
+2. Fail-closed secret check.
+3. HMAC signature verification over the exact raw bytes (timing-safe).
+4. Rate limiting (60 requests/minute per source; 429 with `retry-after`).
+5. Delivery-id deduplication (replay defence) plus event-id dedup in ingest.
+6. Payload mapping (`githubEvents.ts`); unrecognised events acknowledged and
+   ignored. Failed processing lands in the dead-letter log and audit trail.
 
-1. **Webhook secret provisioning** and GitHub webhook configuration
-   (Level 3: credential change).
-2. **D1 table for Guardian snapshots** — uses the existing `radarme-users`
-   database; schema addition to a production database is a Level 3 action.
-3. **Any P0/P1 recovery action** Guardian triages — always
-   `ownerAuthorization`.
-4. **Protected-branch merges and production deploys** — outside Guardian's
-   powers at every phase.
+Event mapping: push → `repository.commit`; pull_request opened/updated →
+`repository.pullRequest.opened`, merged/closed → `.merged`/`.closed`;
+workflow_run completed (failure) → `cicd.build.failed` → corrective task;
+deployment_status failure → `cicd.deployment.failed` (P1); release published →
+`repository.release.created`.
 
-## 5. Test coverage map
+## 6. Regression gate
 
-| Behaviour                                                                                                                                           | Suite                         |
-| --------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------- |
-| Event validation, unknown categories, replay, rate ceiling, severity mapping                                                                        | `guardianEvents.test.ts`      |
-| Permission levels, fail-closed, approval records, self-escalation refusal                                                                           | `guardianPermissions.test.ts` |
-| Task lifecycle, unverified completion, partial evidence, illegal transitions, owner-level gating, audit trail                                       | `guardianTasks.test.ts`       |
-| Regression classification (existing/flaky/environment/confirmed), removed tests, waiver evidence                                                    | `guardianRegression.test.ts`  |
-| Cache inventory, stale/quota detection, protected categories and keys, unknown owners, manifest budget                                              | `guardianPolicy.test.ts`      |
-| Health severity, bounded autonomy, worst-severity reporting                                                                                         | `guardianPolicy.test.ts`      |
-| Webhook signatures (valid, tampered, wrong secret, missing secret/header, malformed)                                                                | `guardianWebhooks.test.ts`    |
-| Core triage, informational events, owner-level task creation, replay drop, bounded retries, audit immutability, snapshot round-trip and strict load | `guardianCore.test.ts`        |
+- `npm run guardian:record-baseline` records the contract-suite results for
+  the current verified commit into `docs/guardian/regression-baseline.json`.
+- `npm run guardian:regression-gate` re-runs the suites and fails CI on any
+  confirmed regression (baseline pass → current fail) or removed
+  critical-path test. Existing baseline failures are reported but do not gate.
+- The gate is wired into the Guardian CI workflow after the contract tests.
 
-Simulated failure conditions covered: invalid webhook signature, webhook
-replay, CI build failure, unauthenticated recovery attempt, cache threshold
-breach, unknown-owner cleanup, failed tool execution (retry exhaustion),
-regression in a critical path, corrupt operational snapshot.
+## 7. Durable state
 
-## 6. Runbook (once Phase 2 wiring lands — none of this is live yet)
+Migration `supabase/migrations/0005_guardian_operations.sql` adds the
+Guardian operational tables (`guardian_state`, `guardian_events`,
+`guardian_webhook_deliveries`, `guardian_incidents`, `guardian_approvals`,
+`guardian_audit`), all with RLS enabled and no public policies — service-role
+access only. The runtime persists a versioned snapshot (tasks, incidents,
+waivers, baseline, verified commit, bounded event log, audit tail) to
+`guardian_state` on shutdown and restores it strictly on startup: an unknown
+or malformed snapshot refuses to load rather than silently resetting memory.
 
-- **CI build failed** → `cicd.build.failed` event → P2 task, Guardian may run
-  verification tools itself (contract tests, typecheck) and report evidence.
-- **Deployment failed** → P1 task, owner approval required for any recovery.
-- **Cache threshold exceeded** → P3 task; Guardian produces a **dry-run
-  deletion manifest**; application requires explicit approval + executor.
-- **Authentication failure spike** → P0, protective containment
-  recommendation only; immediate escalation.
+## 8. Dashboard
 
-## 7. Evidence
+`/guardian` (route `src/routes/guardian.tsx`) renders live operational data:
+runtime status, permission level, open tasks/incidents, recent decisions,
+regression baseline and waivers, and integration configuration. Access
+requires a signed-in `admin` account whose email is in
+`GUARDIAN_OWNER_IDENTITIES`; everyone else sees a restriction notice and no
+operational data.
 
-- Commit implementing Phase 1: see the PR this document ships in.
-- Checks run locally on 2026-12-18: typecheck ✅, lint ✅,
-  contract tests **183/183** ✅ (35 new), production build ✅.
-- Not verified: any behaviour in production or staging (nothing is deployed).
+## 9. Verification levels
+
+Capabilities are classified honestly:
+
+- **Implemented and locally tested:** permission model, approval ledger,
+  waiver logic, cache quota recovery, tool registry executor, runtime
+  lifecycle and state restoration, incident management, webhook endpoint
+  (HMAC, replay, rate limit, dedup, dead letter), regression gate logic,
+  cache/resource monitors, dashboard data — all covered by
+  `src/guardian/*.test.ts` (337 contract tests).
+- **CI verified:** contract tests, migration validation, regression gate,
+  invariant audit and build run in the Guardian workflow on this branch.
+- **Hosted-staging verified: not yet.** Webhook delivery from real GitHub,
+  Supabase persistence against the live database, and the dashboard behind a
+  real session require owner-provisioned configuration and a deployment.
+- **Production verified: not yet.** Deployment authority was not granted.

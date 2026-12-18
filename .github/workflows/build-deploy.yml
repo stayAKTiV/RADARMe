@@ -49,6 +49,9 @@ jobs:
       - name: Architecture contract tests
         run: npm run test:contract
 
+      - name: Worker CPU regression guard
+        run: node scripts/check-worker-cpu-guard.mjs
+
       - name: Build Node production bundle
         run: npm run build
 

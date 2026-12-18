@@ -9,6 +9,7 @@ import {
   toPublicSession,
   type PublicSession,
 } from "./session.server";
+import { verifyTurnstileToken } from "./turnstile.server";
 import {
   authenticate,
   createUser,
@@ -65,7 +66,11 @@ export const getServerSession = createServerFn({ method: "GET" }).handler(
 export const signInArtist = createServerFn({ method: "POST" })
   .validator((data: unknown) => {
     if (typeof data !== "object" || data === null) throw new Error("Missing credentials");
-    const { email, password } = data as { email?: unknown; password?: unknown };
+    const { email, password, turnstileToken } = data as {
+      email?: unknown;
+      password?: unknown;
+      turnstileToken?: unknown;
+    };
     if (typeof email !== "string" || email.trim().length === 0) {
       throw new Error("Enter your email address.");
     }
@@ -74,9 +79,15 @@ export const signInArtist = createServerFn({ method: "POST" })
     }
     if (email.length > 320) throw new Error("That email address is too long.");
     if (password.length > 512) throw new Error("That password is too long.");
-    return { email, password };
+    return {
+      email,
+      password,
+      turnstileToken: typeof turnstileToken === "string" ? turnstileToken : undefined,
+    };
   })
   .handler(async ({ data }): Promise<PublicSession> => {
+    const challenge = await verifyTurnstileToken(data.turnstileToken);
+    if (!challenge.ok) throw new Error("Please complete the verification challenge and try again.");
     const user = await authenticate(data.email, data.password);
     if (!user) {
       throw new Error("That email or password is not correct.");
@@ -99,10 +110,11 @@ export const signInArtist = createServerFn({ method: "POST" })
 export const registerArtist = createServerFn({ method: "POST" })
   .validator((data: unknown) => {
     if (typeof data !== "object" || data === null) throw new Error("Missing details");
-    const { email, password, displayName } = data as {
+    const { email, password, displayName, turnstileToken } = data as {
       email?: unknown;
       password?: unknown;
       displayName?: unknown;
+      turnstileToken?: unknown;
     };
     if (typeof email !== "string" || email.trim().length === 0) {
       throw new Error("Enter your email address.");
@@ -114,9 +126,16 @@ export const registerArtist = createServerFn({ method: "POST" })
     if (displayName !== undefined && typeof displayName !== "string") {
       throw new Error("That display name is not valid.");
     }
-    return { email, password, displayName: displayName as string | undefined };
+    return {
+      email,
+      password,
+      displayName: displayName as string | undefined,
+      turnstileToken: typeof turnstileToken === "string" ? turnstileToken : undefined,
+    };
   })
   .handler(async ({ data }): Promise<PublicSession> => {
+    const challenge = await verifyTurnstileToken(data.turnstileToken);
+    if (!challenge.ok) throw new Error("Please complete the verification challenge and try again.");
     const result = await createUser({
       email: data.email,
       password: data.password,
@@ -225,7 +244,7 @@ export const saveArtistProfile = createServerFn({ method: "POST" })
     if (!result.ok) {
       if (result.reason === "username-taken") throw new Error("That username is already taken.");
       if (result.reason === "invalid-username") {
-        throw new Error("Username must be 3\u201324 chars \u2014 letters, numbers, . or _");
+        throw new Error("Username must be 3\u201324 chars — letters, numbers, . or _");
       }
       throw new Error("Your account could not be found. Please sign in again.");
     }

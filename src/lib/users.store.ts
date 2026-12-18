@@ -7,24 +7,19 @@
  *
  * - D1 is async and positional-only (`prepare(sql).bind(a, b)`), so the named
  *   parameters the Node store uses become positional arrays here.
- * - There is no file and no migration pragma: the schema is ensured on first
- *   use with idempotent DDL (see `USERS_SCHEMA_STATEMENTS`), which is what
- *   makes a fresh production database, a miniflare dev database and the CI
- *   contract-test stub all converge without a provisioning step.
+ * - The schema is applied once by `wrangler d1 migrations apply` (see
+ *   migrations/0001_users.sql), not by DDL on every isolate start.
  *
  * The binding comes from a getter so the store can be handed either the live
  * Workers binding or a test double (the contract tests do exactly that).
  */
 
 import {
-  isBenignSchemaError,
   isValidEmail,
   isValidUsername,
   newUserRow,
   normaliseEmail,
   toPublic,
-  USERS_TABLE_STATEMENTS,
-  USERS_USERNAME_INDEX,
   type CreateUserInput,
   type CreateUserResult,
   type ProfilePatch,
@@ -54,9 +49,6 @@ function changesOf(result: { meta?: { changes?: number }; changes?: number }): n
 }
 
 export function createD1Store(getDb: () => Promise<D1DatabaseLike | null>): UserStore {
-  /** DDL runs once per isolate; every public call awaits it first. */
-  let schemaReady: Promise<void> | undefined;
-
   async function db(): Promise<D1DatabaseLike> {
     const handle = await getDb();
     if (!handle) {
@@ -69,32 +61,10 @@ export function createD1Store(getDb: () => Promise<D1DatabaseLike | null>): User
     return handle;
   }
 
-  async function ensureSchema(): Promise<void> {
-    if (!schemaReady) {
-      const run = (async () => {
-        const handle = await db();
-        for (const statement of [...USERS_TABLE_STATEMENTS, USERS_USERNAME_INDEX]) {
-          try {
-            await handle.prepare(statement).run();
-          } catch (cause) {
-            const message = cause instanceof Error ? cause.message : String(cause);
-            // Two isolates cold-starting together can race on the guarded
-            // DDL; the loser's failure is the winner's success.
-            if (!isBenignSchemaError(message)) throw cause;
-          }
-        }
-      })();
-      schemaReady = run;
-      run.catch(() => {
-        // Allow a retry on the next call rather than caching a rejection.
-        if (schemaReady === run) schemaReady = undefined;
-      });
-    }
-    await schemaReady;
-  }
-
+  // Schema is applied once by `wrangler d1 migrations apply` (migrations/),
+  // not by DDL on every cold isolate. The old ensureSchema() ran up to three
+  // CREATE statements per isolate start, burning CPU on the free tier.
   async function selectRow(sql: string, ...params: unknown[]): Promise<UserRow | undefined> {
-    await ensureSchema();
     const row = await (
       await db()
     )
@@ -105,7 +75,6 @@ export function createD1Store(getDb: () => Promise<D1DatabaseLike | null>): User
   }
 
   async function runDb(sql: string, ...params: unknown[]): Promise<number> {
-    await ensureSchema();
     const result = await (
       await db()
     )
@@ -165,7 +134,6 @@ export function createD1Store(getDb: () => Promise<D1DatabaseLike | null>): User
     findUserById,
 
     async countUsers() {
-      await ensureSchema();
       const row = await (
         await db()
       )

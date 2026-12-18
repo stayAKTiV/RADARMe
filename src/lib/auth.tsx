@@ -109,6 +109,20 @@ function toSession(publicSession: PublicSession): Session | null {
   };
 }
 
+// One session read per page load, shared across remounts. Previously every
+// mount of AuthProvider (i.e. every route change) called getServerSession,
+// which re-verified the cookie and re-read the user row from D1 each time.
+let sessionRequest: Promise<PublicSession> | null = null;
+function loadServerSession(): Promise<PublicSession> {
+  if (!sessionRequest) {
+    sessionRequest = getServerSession().catch((error) => {
+      sessionRequest = null;
+      throw error;
+    });
+  }
+  return sessionRequest;
+}
+
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [session, setSession] = useState<Session | null>(null);
   const [hydrated, setHydrated] = useState(false);
@@ -118,7 +132,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     let cancelled = false;
 
-    getServerSession()
+    loadServerSession()
       .then((publicSession) => {
         if (!cancelled) setSession(toSession(publicSession));
       })

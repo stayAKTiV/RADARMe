@@ -15,6 +15,7 @@ import {
   computeWallArcSpans,
   shouldReportPillMove,
 } from "@/lib/hallwayGeometry";
+import { isLowEndDevice } from "@/lib/deviceCapabilities";
 import {
   HALLWAY_FRAME_H,
   HALLWAY_FRAME_W,
@@ -279,10 +280,11 @@ export const StudioHallway3D = forwardRef<StudioHallwayHandle, StudioHallway3DPr
           : undefined;
       const hardwareConcurrency =
         typeof navigator !== "undefined" ? navigator.hardwareConcurrency : undefined;
-      const isLowEndDevice =
-        isSoftwareGl ||
-        (deviceMemory !== undefined && deviceMemory <= 4) ||
-        (hardwareConcurrency !== undefined && hardwareConcurrency <= 4);
+      const isLowEnd = isLowEndDevice({
+        softwareWebGL: isSoftwareGl,
+        deviceMemory,
+        hardwareConcurrency,
+      });
 
       /* ------------------------------------------------------------ */
       /* Time of day & Initial Theme Resolution                        */
@@ -1014,7 +1016,7 @@ export const StudioHallway3D = forwardRef<StudioHallwayHandle, StudioHallway3DPr
       const backGalleryRadius = HALLWAY_R_INNER + 0.16;
       const backGalleryY = 2.12;
       const backGalleryTextureAspect = backGalleryArtW / backGalleryArtH;
-      const galleryTextureAniso = Math.min(maxAniso, isLowEndDevice ? 2 : 8);
+      const galleryTextureAniso = Math.min(maxAniso, isLowEnd ? 2 : 8);
       const initialGalleryAngle = initialAngle ?? scene3d.entryAngle + 0.35;
       const galleryTextures = new Set<THREE.Texture>();
       let galleryLastCenter = Number.NaN;
@@ -1081,7 +1083,7 @@ export const StudioHallway3D = forwardRef<StudioHallwayHandle, StudioHallway3DPr
       };
 
       const updateGalleryTextures = (viewAngle: number, lookingBack: boolean) => {
-        if (!isLowEndDevice) return;
+        if (!isLowEnd) return;
         const center = viewAngle + (lookingBack ? Math.PI : 0);
         if (Number.isFinite(galleryLastCenter)) {
           const moved = Math.abs(
@@ -1132,7 +1134,7 @@ export const StudioHallway3D = forwardRef<StudioHallwayHandle, StudioHallway3DPr
         scene.add(group);
       });
 
-      if (isLowEndDevice) {
+      if (isLowEnd) {
         updateGalleryTextures(initialGalleryAngle, false);
       } else {
         for (const entry of galleryEntries) loadGalleryTexture(entry);

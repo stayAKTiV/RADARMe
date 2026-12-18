@@ -45,3 +45,9 @@ public/media/brand/stay-aktiv-mark-poster.png
 *.sqlite
 *.sqlite-wal
 *.sqlite-shm
+
+# Playwright test artifacts
+test-results/
+
+# Filesystem write probes
+.write-probe

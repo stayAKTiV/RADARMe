@@ -43,7 +43,7 @@ export interface StudioDoorway {
   description: string;
   route?: string;
   subRooms: Array<{ label: string; to: string; externalUrl?: string }>;
-  branchDoors?: [BranchDoorDestination, BranchDoorDestination];
+  branchDoors?: BranchDoorDestination[];
   side: HallwayWallSide;
   angle: number;
   accentHex: string;
@@ -71,7 +71,7 @@ function toDoorway(door: SceneDoor): StudioDoorway {
   const wing = door.wingId ? WINGS.find((w) => w.id === door.wingId) : undefined;
 
   const branchDoors = wing
-    ? (wing.doors.slice(0, 2).map((d) => ({
+    ? wing.doors.map((d) => ({
         id: d.id,
         tag: d.tag,
         label: d.label,
@@ -81,7 +81,7 @@ function toDoorway(door: SceneDoor): StudioDoorway {
         to: d.to,
         externalUrl: d.externalUrl,
         subLinks: d.subLinks,
-      })) as [BranchDoorDestination, BranchDoorDestination])
+      }))
     : undefined;
 
   return {

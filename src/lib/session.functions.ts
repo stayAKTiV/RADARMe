@@ -13,11 +13,15 @@ import {
   authenticate,
   createUser,
   findUserByEmail,
-  markEmailVerified,
   markOnboarded,
   updateProfile,
   type ProfilePatch,
 } from "./users.server";
+import {
+  confirmVerificationCode,
+  issueVerificationCode,
+} from "./security/emailVerification.server";
+import { getRuntimeRateLimiter } from "./security/rateLimit.server";
 
 /**
  * Server-side session functions.
@@ -41,6 +45,13 @@ const COOKIE_OPTIONS = {
   /** Secure everywhere except a plain-HTTP local dev server. */
   secure: import.meta.env?.PROD === true || process.env.NODE_ENV === "production",
 };
+
+const authRateLimiter = getRuntimeRateLimiter();
+
+async function enforceRateLimit(key: string, limit: number, windowSeconds: number): Promise<void> {
+  const decision = await authRateLimiter.check(key, limit, windowSeconds);
+  if (!decision.allowed) throw new Error("Too many attempts. Please try again later.");
+}
 
 export const getServerSession = createServerFn({ method: "GET" }).handler(
   async (): Promise<PublicSession> => {
@@ -77,6 +88,7 @@ export const signInArtist = createServerFn({ method: "POST" })
     return { email, password };
   })
   .handler(async ({ data }): Promise<PublicSession> => {
+    await enforceRateLimit(`sign-in:${data.email.trim().toLowerCase()}`, 10, 15 * 60);
     const user = await authenticate(data.email, data.password);
     if (!user) {
       throw new Error("That email or password is not correct.");
@@ -117,6 +129,7 @@ export const registerArtist = createServerFn({ method: "POST" })
     return { email, password, displayName: displayName as string | undefined };
   })
   .handler(async ({ data }): Promise<PublicSession> => {
+    await enforceRateLimit(`registration:${data.email.trim().toLowerCase()}`, 5, 60 * 60);
     const result = await createUser({
       email: data.email,
       password: data.password,
@@ -135,6 +148,12 @@ export const registerArtist = createServerFn({ method: "POST" })
 
     const token = await issueSessionFor(result.user);
     setCookie(SESSION_COOKIE, token, { ...COOKIE_OPTIONS, maxAge: SESSION_TTL_SECONDS });
+
+    await issueVerificationCode({
+      userId: result.user.id,
+      email: result.user.email,
+      limiter: authRateLimiter,
+    });
 
     const verified = await readSession(token);
     return toPublicSession(verified);
@@ -158,6 +177,7 @@ export const emailIsRegistered = createServerFn({ method: "POST" })
     return { email };
   })
   .handler(async ({ data }): Promise<{ registered: boolean }> => {
+    await enforceRateLimit(`email-availability:${data.email.trim().toLowerCase()}`, 20, 15 * 60);
     return { registered: (await findUserByEmail(data.email)) !== null };
   });
 
@@ -235,23 +255,25 @@ export const saveArtistProfile = createServerFn({ method: "POST" })
   });
 
 /**
- * Mark the account's email as verified.
- *
- * There is no mail transport in this project, so the six-digit code is not
- * actually checked against anything. That is stated plainly rather than
- * implied: this endpoint records the step as done, it does not prove ownership
- * of the address. Wiring a real code means adding a mail provider and a
- * `verification_codes` table; until then the flag is a UI gate, not a security
- * boundary, and nothing authorises on it.
+ * Confirm the account's email with the server-issued, expiring, single-use code.
  */
-export const verifyArtistEmail = createServerFn({ method: "POST" }).handler(
-  async (): Promise<PublicSession> => {
+export const verifyArtistEmail = createServerFn({ method: "POST" })
+  .validator((data: unknown) => {
+    if (typeof data !== "object" || data === null) throw new Error("Enter the verification code.");
+    const code = (data as { code?: unknown }).code;
+    if (typeof code !== "string" || !/^\d{6}$/.test(code))
+      throw new Error("Enter the 6-digit verification code.");
+    return { code };
+  })
+  .handler(async ({ data }): Promise<PublicSession> => {
     const user = await requireUser();
-    await markEmailVerified(user.id);
+    await enforceRateLimit(`verification-attempt:${user.id}`, 10, 15 * 60);
+    if (!(await confirmVerificationCode({ userId: user.id, code: data.code }))) {
+      throw new Error("That code is invalid or expired. Request a new code and try again.");
+    }
     const token = getCookie(SESSION_COOKIE);
     return toPublicSession(await readSession(token));
-  },
-);
+  });
 
 /** Record that onboarding finished. */
 export const completeArtistOnboarding = createServerFn({ method: "POST" }).handler(

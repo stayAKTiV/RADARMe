@@ -94,6 +94,15 @@ export function sessionSecret(): string {
     return cachedSecret;
   }
 
+  const production =
+    (typeof process !== "undefined" && process.env?.NODE_ENV === "production") ||
+    (typeof process !== "undefined" && process.env?.RADARME_ENV === "production");
+  if (production) {
+    throw new Error(
+      "[RADARMe] Production requires RADARME_SESSION_SECRET with at least 32 characters; refusing ephemeral sessions.",
+    );
+  }
+
   ephemeral = true;
   const random = crypto.getRandomValues(new Uint8Array(32));
   cachedSecret = Array.from(random)

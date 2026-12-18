@@ -7,13 +7,31 @@ import {
   sphericalWaypointToCartesian,
 } from "./universeMath";
 
-test("CELESTIAL_WAYPOINTS exposes all five real radarcharts.net targets", () => {
-  assert.equal(CELESTIAL_WAYPOINTS.length, 5);
+test("CELESTIAL_WAYPOINTS exposes all six real radarcharts.net targets", () => {
+  assert.equal(CELESTIAL_WAYPOINTS.length, 6);
   const labels = CELESTIAL_WAYPOINTS.map((w) => w.label);
-  assert.deepEqual(labels, ["Charts", "Podcast", "Editorials", "Curated / Playlists", "Legacies"]);
+  assert.deepEqual(labels, [
+    "Charts",
+    "Podcast",
+    "Editorials",
+    "Curated / Playlists",
+    "Legacies",
+    "remRADAR",
+  ]);
   for (const w of CELESTIAL_WAYPOINTS) {
     assert.match(w.href, /^https:\/\/radarcharts\.net\//);
   }
+  assert.equal(
+    new Set(CELESTIAL_WAYPOINTS.map((w) => w.id)).size,
+    CELESTIAL_WAYPOINTS.length,
+    "waypoint ids must be unique",
+  );
+});
+
+test("remRADAR is the sixth RADARMusic destination and links to its live page", () => {
+  const remradar = CELESTIAL_WAYPOINTS.find((w) => w.id === "dest-remradar");
+  assert.ok(remradar, "dest-remradar waypoint is missing");
+  assert.equal(remradar.href, "https://radarcharts.net/remradar");
 });
 
 test("sphericalWaypointToCartesian preserves orbital radius", () => {

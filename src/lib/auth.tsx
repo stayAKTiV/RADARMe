@@ -63,7 +63,7 @@ type AuthCtx = {
   signIn: (email: string, password: string) => Promise<Session>;
   signUp: (email: string, password: string) => Promise<Session>;
   requestPasswordReset: (email: string) => Promise<void>;
-  verifyEmail: () => Promise<void>;
+  verifyEmail: (code: string) => Promise<void>;
   saveProfile: (profile: Partial<ArtistProfile>) => Promise<void>;
   completeOnboarding: () => Promise<void>;
   signOut: () => void;
@@ -165,8 +165,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     );
   }, []);
 
-  const verifyEmail = useCallback(async () => {
-    const publicSession = await verifyArtistEmail();
+  const verifyEmail = useCallback(async (code: string) => {
+    const publicSession = await verifyArtistEmail({ data: { code } });
     const next = toSession(publicSession);
     if (next) setSession(next);
   }, []);

@@ -3,6 +3,9 @@ import * as THREE from "three";
 import { useNavigate } from "@tanstack/react-router";
 import { ErrorBoundary } from "@/components/ErrorBoundary";
 import { studioAudio } from "@/lib/studioAudio";
+import { useWorldController } from "@/lib/world/WorldControllerHooks";
+import { useSharedWorldRenderer } from "@/lib/world/SharedWorldRendererContext";
+import { configureSharedRenderer } from "@/lib/world/rendererConfig";
 
 type RoomPropId = "tv" | "vinyl" | "boombox" | "telephone" | "portrait";
 
@@ -35,22 +38,6 @@ const ROOM_PROPS: Record<RoomPropId, RoomPropMeta> = {
 };
 
 const PROP_IDS: RoomPropId[] = ["tv", "vinyl", "boombox", "telephone", "portrait"];
-
-function detectSoftwareWebGL(): boolean {
-  if (typeof document === "undefined") return false;
-  try {
-    const probe = document.createElement("canvas");
-    const gl = probe.getContext("webgl2") || probe.getContext("webgl");
-    if (!gl) return true;
-    const ext = gl.getExtension("WEBGL_debug_renderer_info");
-    const param = ext ? ext.UNMASKED_RENDERER_WEBGL : gl.RENDERER;
-    const gpu = String(gl.getParameter(param) ?? "");
-    gl.getExtension("WEBGL_lose_context")?.loseContext();
-    return /SwiftShader|llvmpipe|softpipe|Software|Basic Render/i.test(gpu);
-  } catch {
-    return false;
-  }
-}
 
 function makeCanvas(w: number, h: number): [HTMLCanvasElement, CanvasRenderingContext2D] {
   const canvas = document.createElement("canvas");
@@ -188,6 +175,8 @@ export function RadarRoomGLStage() {
 
 function RadarRoomGLCanvas() {
   const mountRef = useRef<HTMLDivElement | null>(null);
+  const sharedWorld = useSharedWorldRenderer();
+  const world = useWorldController();
   const navigate = useNavigate();
   const navigateRef = useRef(navigate);
   useEffect(() => {
@@ -198,7 +187,6 @@ function RadarRoomGLCanvas() {
     const container = mountRef.current;
     if (!container) return;
 
-    const isSoftwareGl = detectSoftwareWebGL();
     const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
     const width = container.clientWidth || window.innerWidth;
@@ -210,18 +198,12 @@ function RadarRoomGLCanvas() {
     const camera = new THREE.PerspectiveCamera(56, width / height, 0.1, 80);
     camera.rotation.order = "YXZ";
 
-    const renderer = new THREE.WebGLRenderer({
-      antialias: !isSoftwareGl,
-      powerPreference: "high-performance",
-      alpha: false,
-    });
-    renderer.outputColorSpace = THREE.SRGBColorSpace;
-    renderer.toneMapping = THREE.ACESFilmicToneMapping;
+    const renderer = sharedWorld.renderer as THREE.WebGLRenderer;
+    if (!renderer) return;
+    sharedWorld.attachCanvas(container);
+    configureSharedRenderer(renderer, "radarroom");
     renderer.toneMappingExposure = 1.12;
-    renderer.setPixelRatio(isSoftwareGl ? 1 : Math.min(window.devicePixelRatio, 2));
     renderer.setSize(width, height);
-    container.innerHTML = "";
-    container.appendChild(renderer.domElement);
 
     const textures = buildRoomTextures();
     const propMeshes: THREE.Mesh[] = [];
@@ -510,13 +492,22 @@ function RadarRoomGLCanvas() {
     }
 
     // ---- Entry glide: camera steps in through the door, door shuts behind ----
-    const ENTRY_MS = reducedMotion ? 0 : 2600;
+    // A returning visitor with a saved controller camera re-enters at the pose
+    // they left, so the room does not replay the arrival beat over them.
+    const savedCamera = world.getState().cameras.radarroom ?? null;
+    const ENTRY_MS = savedCamera || reducedMotion ? 0 : 2600;
     const REST_Z = 3.35;
     const START_Z = 10.5;
     const DOOR_OPEN = -1.35;
     let entryT = ENTRY_MS === 0 ? 1 : 0;
     if (entryT >= 1) {
-      camera.position.set(0, 1.62, REST_Z);
+      if (savedCamera) {
+        camera.position.set(savedCamera.position.x, savedCamera.position.y, savedCamera.position.z);
+        camera.fov = savedCamera.fov;
+        camera.updateProjectionMatrix();
+      } else {
+        camera.position.set(0, 1.62, REST_Z);
+      }
       doorPivot.rotation.y = 0;
     } else {
       camera.position.set(0, 1.62, START_Z);
@@ -524,10 +515,10 @@ function RadarRoomGLCanvas() {
     }
     let entryDone = entryT >= 1;
 
-    let yaw = 0;
-    let pitch = 0;
-    let targetYaw = 0;
-    let targetPitch = 0;
+    let yaw = savedCamera?.yaw ?? 0;
+    let pitch = savedCamera?.pitch ?? 0;
+    let targetYaw = yaw;
+    let targetPitch = pitch;
     let dragging = false;
     let downX = 0;
     let downY = 0;
@@ -535,7 +526,6 @@ function RadarRoomGLCanvas() {
     let lastX = 0;
     let lastY = 0;
     let disposed = false;
-    let frameId = 0;
     let hovered: RoomPropId | null = null;
     let staticTick = 0;
     const start = performance.now();
@@ -645,7 +635,6 @@ function RadarRoomGLCanvas() {
 
     const onContextLost = (e: Event) => {
       e.preventDefault();
-      cancelAnimationFrame(frameId);
     };
 
     const domEl = renderer.domElement;
@@ -655,11 +644,9 @@ function RadarRoomGLCanvas() {
     window.addEventListener("resize", onResize);
     domEl.addEventListener("webglcontextlost", onContextLost);
 
-    const tick = () => {
+    const tick = (now: number) => {
       if (disposed) return;
-      frameId = requestAnimationFrame(tick);
       const dt = Math.min(0.08, Math.max(0.001, clock.getDelta()));
-      const now = performance.now();
 
       if (!entryDone) {
         entryT = Math.min(1, (now - start) / ENTRY_MS);
@@ -686,11 +673,19 @@ function RadarRoomGLCanvas() {
 
       renderer.render(scene, camera);
     };
-    tick();
+    const unregisterFrameLoop = sharedWorld.registerFrameLoop(tick);
 
     return () => {
       disposed = true;
-      cancelAnimationFrame(frameId);
+      unregisterFrameLoop();
+      if (entryDone) {
+        world.setCamera("radarroom", {
+          yaw,
+          pitch,
+          position: { x: camera.position.x, y: camera.position.y, z: camera.position.z },
+          fov: camera.fov,
+        });
+      }
       domEl.removeEventListener("pointerdown", onPointerDown);
       window.removeEventListener("pointermove", onPointerMove);
       window.removeEventListener("pointerup", onPointerUp);
@@ -716,10 +711,9 @@ function RadarRoomGLCanvas() {
       textures.staticTex.dispose();
       textures.portraitTex.dispose();
       for (const t of tickerTextures) t.dispose();
-      renderer.dispose();
-      container.innerHTML = "";
+      sharedWorld.detachCanvas(container);
     };
-  }, []);
+  }, [sharedWorld, world]);
 
   return (
     <section

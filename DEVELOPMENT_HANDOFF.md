@@ -1,5 +1,13 @@
 # Development Handoff
 
+> **2026-12-17 — Phase Two closure audit.** The authoritative,
+> current development state (branch, SHAs, acceptance statuses, verification evidence,
+> blockers, and next steps for the integration agent) now lives in
+> [`DEVELOPMENT_STATE.md`](./DEVELOPMENT_STATE.md). The sections below are the prior
+> handoff record, preserved for history; several of them (in-memory mocks, three-frame
+> bays, twin-door DOM overlay) describe states that have since been superseded on the
+> review branch `phase-two-finalization` at candidate `a0f31296d155a99167ccfaf9466497bbe14784af`.
+
 ## Current State
 
 RADARMe is a React 19 / TanStack Start prototype with deterministic mock services, shared RADAR components, route transitions, and a canvas-first five-destination ecosystem shell. The primary navigation now exposes Home, RADARMusic, Motherland, Market, and Media through real routes while preserving existing Hub, Network, MOTHERLand, Intelligence, auth, and onboarding deep links.
@@ -56,7 +64,9 @@ No new source-level bug is known from the opening migration. The initial browser
 
 ## Technical Debt
 
-The project still uses deterministic in-memory service mocks. Backend enablement, persistent authentication, E2E coverage, monitoring, and Lighthouse measurement remain deployment work described in `README.md`. Repository-wide formatting debt is pre-existing and is tracked by the lint check.
+Most non-account domain services still use deterministic in-memory mocks; the account path now has server-side signed sessions and a durable Node store. Backend enablement for Supabase event domains, production monitoring, and Lighthouse measurement remain deployment or Phase Three work. Repository-wide formatting debt is pre-existing and is tracked by the lint check.
+
+The supported contract runner is `npm run test:contract` (**147/147**, including four durable persistence scenarios). The shared renderer provider owns one renderer and the host-level frame loop. The Node store is crash-safe for one process but not multi-instance transaction-safe. Live Supabase connectivity, production persistence, physical-device testing, deployment, and production migrations remain unverified. PR #22 is represented by PR #23; older overlapping PRs require owner disposition.
 
 ## Architecture Decisions
 

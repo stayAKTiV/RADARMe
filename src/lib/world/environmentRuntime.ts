@@ -34,6 +34,7 @@ const THREE_ENVIRONMENTS: ReadonlySet<RoomId> = new Set<RoomId>([
   "hallway",
   "radarmusic",
   "radarstore",
+  "radarhub",
   "radarroom",
 ]);
 

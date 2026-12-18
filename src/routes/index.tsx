@@ -30,6 +30,8 @@ import { loadHallwayMemory, saveHallwayMemory } from "@/lib/hallwayState";
 import { STUDIO_DOORWAYS } from "@/config/hallwayRegistry";
 import { useTheme } from "@/lib/theme";
 import type { TimeOfDay } from "@/lib/timeOfDay";
+import { routeEntryForPath } from "@/config/environment/routeMap";
+import { useWorldController } from "@/lib/world/WorldControllerHooks";
 
 export const Route = createFileRoute("/")({
   head: () => ({
@@ -65,6 +67,7 @@ function StudioHallwayPage() {
   const navigate = useNavigate();
   const { theme, mode } = useTheme();
   const reducedMotion = useReducedMotion();
+  const world = useWorldController();
   const {
     mapOpen,
     setMapOpen,
@@ -163,6 +166,9 @@ function StudioHallwayPage() {
         return;
       }
 
+      const destination = doorway.route ? routeEntryForPath(doorway.route) : undefined;
+      if (destination && !world.requestTransition(destination.roomId, doorway.id)) return;
+
       // Trigger physical 3D door leaf swing & threshold camera glide
       warmRoomResources(doorway.route);
       hallwayRef.current?.openDoorAndEnter(doorway.id);
@@ -184,7 +190,7 @@ function StudioHallwayPage() {
         if (doorway.route) void navigate({ to: doorway.route });
       }, delay);
     },
-    [currentAngle, navigate, reducedMotion, setActiveWing, setMapOpen, setMenuOpen],
+    [currentAngle, navigate, reducedMotion, setActiveWing, setMapOpen, setMenuOpen, world],
   );
 
   const handleActivateAnchor = useCallback(

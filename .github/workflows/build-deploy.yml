@@ -46,6 +46,9 @@ jobs:
       - name: Lint
         run: npm run lint
 
+      - name: Migration validation
+        run: npm run test:migrations
+
       - name: Architecture contract tests
         run: npm run test:contract
 
@@ -100,6 +103,67 @@ jobs:
           path: node-server-bundle.tar.gz
           if-no-files-found: error
           retention-days: 7
+
+  postgres:
+    name: Live PostgreSQL migration and transaction tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    services:
+      postgres:
+        image: postgres:15
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: radarme_staging
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd pg_isready
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    env:
+      PGHOST: 127.0.0.1
+      PGPORT: 5432
+      PGUSER: postgres
+      PGPASSWORD: postgres
+      PGDATABASE: radarme_staging
+      RADARME_ALLOW_DESTRUCTIVE_TEST: radarme_staging
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v7
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v7
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci --no-audit --no-fund
+
+      - name: Apply migrations in order
+        run: |
+          for f in supabase/migrations/*.sql; do
+            echo "applying $f"
+            psql -v ON_ERROR_STOP=1 -q -f "$f"
+          done
+
+      - name: Live PostgreSQL integration tests
+        run: npm run test:live-postgres
+
+      - name: Install PostgREST
+        run: |
+          curl -sSL -o /tmp/postgrest.tar.xz \
+            https://github.com/PostgREST/postgrest/releases/download/v16.8/postgrest-v16.8-linux-static-x86-64.tar.xz
+          tar -xf /tmp/postgrest.tar.xz -C /tmp
+          chmod +x /tmp/postgrest
+          /tmp/postgrest --version
+
+      - name: PostgREST adapter integration tests
+        env:
+          POSTGREST_BIN: /tmp/postgrest
+        run: npm run test:postgrest
 
   render:
     name: Confirm Render auto-deploy

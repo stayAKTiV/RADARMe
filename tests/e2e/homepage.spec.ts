@@ -104,30 +104,15 @@ test.describe("Music Studio Hallway & Unified Studio Frame", () => {
       sessionStorage.setItem("radarme_welcome_seen", "true");
     });
     await page.goto("/motherland");
-    const roseSpan = page.locator(".motherland-scope .text-rose").first();
-    await expect(roseSpan).toBeVisible({ timeout: 12_000 });
-    // The scope sets --rose to an oklch() green, so getComputedStyle returns
-    // oklch(...) rather than rgb(...). Read the resolved colour and assert on
-    // the hue instead of parsing channels that are no longer rgb.
-    const color = await roseSpan.evaluate((el) => getComputedStyle(el).color);
-    const oklch = color.match(/oklch\(\s*([\d.]+)\s+([\d.]+)\s+([\d.]+)/i);
-    if (oklch) {
-      const hue = Number(oklch[3]);
-      // Green sits around 150deg in oklch; pink/magenta sits near 0-20 or 330+.
-      expect(hue).toBeGreaterThan(100);
-      expect(hue).toBeLessThan(200);
-    } else {
-      const rgb = color.match(/\d+(\.\d+)?/g);
-      expect(rgb).not.toBeNull();
-      if (rgb) {
-        const [r, g, b] = rgb.map(Number);
-        expect(g).toBeGreaterThan(r);
-        expect(g).toBeGreaterThan(b);
-      }
-    }
+    // Phase Three: /motherland is now the registry-driven MotherLand GL stage.
+    // Its accent comes from ROOMS.motherland (green #22C55E), not the old DOM
+    // .motherland-scope wrapper.
+    const stage = page.getByTestId("motherland-gl-stage");
+    await expect(stage).toBeVisible({ timeout: 45_000 });
+    await expect(stage).toHaveAttribute("data-accent", "#22C55E");
   });
 
-  test("opens the 2-door hallways for Store & Hub and The RADAR", async ({ page }) => {
+  test("opens the Store/Hub and Distribution wing hallways", async ({ page }) => {
     test.slow();
     await enterHallway(page);
 
@@ -138,7 +123,7 @@ test.describe("Music Studio Hallway & Unified Studio Frame", () => {
       .getByTestId("wing-passage-gl")
       .or(page.getByTestId("wing-passage-fallback"));
 
-    // Open Store & Hub -> 2 doors (RADARStore, RADAR Hub)
+    // Open Store & Hub -> 3 doors (RADARStore, RADAR Hub, Distribution Services)
     await page.getByTestId("hallway-map-tab").click();
     await page
       .locator("article", { hasText: "Store & Hub" })
@@ -150,26 +135,26 @@ test.describe("Music Studio Hallway & Unified Studio Frame", () => {
     await expect(wingDialog).toBeVisible({ timeout: 30_000 });
     await expect(wingDialog.getByRole("button", { name: "RADARStore" })).toBeAttached();
     await expect(wingDialog.getByRole("button", { name: "RADAR Hub" })).toBeAttached();
+    await expect(wingDialog.getByRole("button", { name: "Distribution Services" })).toBeAttached();
 
     // Escape returns to the main hallway.
     await page.keyboard.press("Escape");
     await expect(wingDialog).toBeHidden();
 
     // Return to the main hallway (Escape — the sr-only return button sits
-    // under the HUD overlay), then open the second 2-door wing
-    // (RADARKit -> /distribution, The RADARRoom -> /media)
+    // under the HUD overlay), then open the second wing
+    // (Distribution Services -> /distribution, The RADARRoom -> /media)
     await page.keyboard.press("Escape");
     await page.getByTestId("hallway-map-tab").click();
     await page
-      .locator("article", { hasText: "RADARKit & The RADARRoom" })
+      .locator("article", { hasText: "Distribution & The RADARRoom" })
       .getByRole("button", { name: /Open Hallway/i })
       .click();
     await expect(wingDialog).toBeVisible({ timeout: 30_000 });
-    await expect(wingDialog).toContainText("RADARKit");
+    await expect(wingDialog).toContainText("Distribution Services");
     await expect(wingDialog).toContainText("The RADARRoom");
-    // RADARKit is an internal restricted route in the current registry; the
-    // wing exposes it as a button alongside the public RADARRoom route.
-    await expect(wingDialog.getByRole("button", { name: "RADARKit" })).toBeAttached();
+    // RADARKit is an in-room pending external destination, not a hallway door.
+    await expect(wingDialog.getByRole("button", { name: "Distribution Services" })).toBeAttached();
     await expect(wingDialog.getByRole("button", { name: "The RADARRoom" })).toBeAttached();
   });
 
@@ -264,8 +249,21 @@ test.describe("Music Studio Hallway & Unified Studio Frame", () => {
 
     // Wait for hydration before interacting. Clicking an un-hydrated form
     // triggers a native submit that reloads the page and clears the fields,
-    // which would make this test pass for the wrong reason.
+    // which would make this test pass for the wrong reason. A controlled
+    // input filled before hydration is also reset when React attaches, so
+    // wait for the React fiber on the form itself.
     await page.waitForLoadState("networkidle");
+    await page.waitForFunction(
+      () => {
+        const form = document.querySelector("form");
+        if (!form) return false;
+        return Object.keys(form).some(
+          (k) => k.startsWith("__reactFiber$") || k.startsWith("__reactProps$"),
+        );
+      },
+      undefined,
+      { timeout: 30_000 },
+    );
 
     await page.getByLabel(/^Email$/i).fill("nobody@radarme.test");
     const password = page.getByLabel(/^Password$/i);

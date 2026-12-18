@@ -78,3 +78,21 @@ export const HALLWAY_WALL_IMAGES: HallwayWallImage[] = [
     originalName: "IMG_0615.jpg",
   },
 ];
+
+/**
+ * Gallery asset shortfall — the documented missing-asset fallback.
+ *
+ * The gallery brief requires twenty frame positions with twenty unique
+ * approved artwork assets. Only nine owner-supplied assets exist
+ * (RADARMewalls(1) zip), so the 20 frame slots cycle the nine approved
+ * images. This is NOT a complete gallery: eleven approved assets are missing.
+ * No unapproved or synthetic artwork is substituted. When the owner supplies
+ * the remaining eleven, append them to HALLWAY_WALL_IMAGES and this rotation
+ * resolves to one unique asset per slot with no other change.
+ */
+export const GALLERY_ASSET_SHORTFALL = {
+  requiredUniqueAssets: 20,
+  approvedAssets: HALLWAY_WALL_IMAGES.length,
+  missingAssets: 20 - HALLWAY_WALL_IMAGES.length,
+  note: "Frames cycle the nine approved owner assets until the remaining eleven arrive.",
+} as const;

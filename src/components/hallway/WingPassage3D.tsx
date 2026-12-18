@@ -6,6 +6,7 @@ import { getWingDoorLayout } from "@/lib/doorwayGeometry";
 import { createArchitecturalDoorSignTexture } from "./hallwayTextures";
 import { useSharedWorldRenderer } from "@/lib/world/SharedWorldRendererContext";
 import { configureSharedRenderer } from "@/lib/world/rendererConfig";
+import { detectRenderQualityProfile } from "@/lib/world/renderQuality";
 
 interface WingPassage3DProps {
   wing: StudioDoorway;
@@ -182,6 +183,7 @@ function WingPassageGL({
     const isDark = !document.documentElement.classList.contains("light");
     const width = container.clientWidth || window.innerWidth;
     const height = container.clientHeight || window.innerHeight;
+    const quality = detectRenderQualityProfile(width, height);
 
     const scene = new THREE.Scene();
     scene.background = new THREE.Color(isDark ? 0x080a10 : 0xe8e3da);
@@ -192,7 +194,7 @@ function WingPassageGL({
     const renderer = sharedWorld.renderer as THREE.WebGLRenderer;
     if (!renderer) return;
     sharedWorld.attachCanvas(container);
-    configureSharedRenderer(renderer, "hallway");
+    configureSharedRenderer(renderer, "hallway", quality);
     renderer.toneMappingExposure = isDark ? 0.96 : 1.04;
     renderer.setSize(width, height);
 
@@ -381,7 +383,7 @@ function WingPassageGL({
             return;
           }
           texture.colorSpace = THREE.SRGBColorSpace;
-          texture.anisotropy = Math.min(renderer.capabilities.getMaxAnisotropy(), 4);
+          texture.anisotropy = Math.min(renderer.capabilities.getMaxAnisotropy(), quality.maxAnisotropy);
           const previous = screenMat.map;
           screenMat.map = texture;
           screenMat.needsUpdate = true;
@@ -544,7 +546,7 @@ function WingPassageGL({
               subtitle: door.subtitle,
             },
             isDark,
-            Math.min(window.devicePixelRatio || 1, 2),
+            Math.min(window.devicePixelRatio || 1, quality.maxDpr),
           ),
           side: THREE.DoubleSide,
         }),

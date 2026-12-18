@@ -37,6 +37,7 @@ import { computeTimeOfDay, type TimeOfDay } from "@/lib/timeOfDay";
 import type { Theme } from "@/lib/theme";
 import { useSharedWorldRenderer } from "@/lib/world/SharedWorldRendererContext";
 import { configureSharedRenderer } from "@/lib/world/rendererConfig";
+import { detectRenderQualityProfile } from "@/lib/world/renderQuality";
 import {
   createBirdTexture,
   createDoorSignTexture,
@@ -237,15 +238,16 @@ export const StudioHallway3D = forwardRef<StudioHallwayHandle, StudioHallway3DPr
 
       const renderer = sharedWorld.renderer;
       if (!renderer) return;
+      const initialW = container.clientWidth || window.innerWidth;
+      const initialH = container.clientHeight || window.innerHeight;
+      const quality = detectRenderQualityProfile(initialW, initialH);
       sharedWorld.attachCanvas(container);
-      configureSharedRenderer(renderer, "hallway");
+      configureSharedRenderer(renderer, "hallway", quality);
       renderer.toneMappingExposure = 0.96;
       renderer.shadowMap.enabled = false;
       renderer.autoClear = false;
 
-      const initialW = container.clientWidth || window.innerWidth;
-      const initialH = container.clientHeight || window.innerHeight;
-      let dprCap = Math.min(window.devicePixelRatio || 1, 2);
+      let dprCap = Math.min(window.devicePixelRatio || 1, quality.maxDpr);
       renderer.setPixelRatio(dprCap);
       renderer.setSize(initialW, initialH);
 
@@ -280,7 +282,7 @@ export const StudioHallway3D = forwardRef<StudioHallwayHandle, StudioHallway3DPr
       pmrem.dispose();
       track(envTarget);
 
-      const maxAniso = renderer.capabilities.getMaxAnisotropy();
+      const maxAniso = Math.min(renderer.capabilities.getMaxAnisotropy(), quality.maxAnisotropy);
 
       /* ------------------------------------------------------------ */
       /* Time of day & Initial Theme Resolution                        */

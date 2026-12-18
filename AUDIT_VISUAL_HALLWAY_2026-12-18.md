@@ -31,26 +31,26 @@ The repository presents a hybrid visual system: an editorial, high-contrast STAY
 ### Architecture / build
 - **Strengths:** React 19 + TanStack Start/Router, TypeScript, Vite/Nitro and shared room registry/stage architecture are documented; contract suites are discovered by convention. `npm run verify` includes typecheck, lint, migration and contract tests, and production build.
 - **Change:** a pre-existing Prettier-only violation in `RadarRoomLoungeStage.tsx` was minimally formatted so it no longer blocks the repository verification gate.
-- **Open:** CI’s build workflow should be checked for explicit typecheck parity with local `verify`; current verification passed, but that does not establish CI equivalence. The route map has a stale RADARMusic description saying the route still renders distribution content, while handoff docs say a celestial room exists. Resolve the doc/code mismatch before treating route-map text as authoritative.
+- **Follow-up fix:** the CI build workflow now runs `npm run typecheck` explicitly. The stale RADARMusic route-map gap was removed, and a contract assertion now guards against the obsolete Distribution description returning.
 
 ### Assets / performance / operational risks
 - **Open / unmeasured:** large bundled media and texture memory use, WebGL frame scheduling while hidden, and low-memory mobile behavior have not been profiled. These are risks, not measured regressions.
 - **Open / verify:** the service worker’s successful-navigation caching may reuse a root response; whether personalized data can enter that cache was not established in this pass. Review cache boundaries before making a privacy claim.
 - **Open:** a weak example session-secret placeholder was noted in repository configuration; determine whether it is strictly example-only and ensure production requires a non-default secret. No secret values were copied into this report.
-- **Open:** E2E coverage for 3D rooms remains incomplete. A later full-suite attempt started and ran partway, then was terminated before completion. It emitted a Vite import-protection warning: `session.functions.ts` imports `rateLimit.server` through the route/client graph; verify the intended server-function boundary.
+- **Follow-up fixes:** the observed Vite server-only import-protection warning was caused by rate-limiter initialization at module scope; initialization now occurs inside server-function handlers. The initially failing passage/gate assertions expected obsolete room labels and a three-door Store & Hub wing; they now assert the current two-door registry and the RADARKit/The RADARRoom wing. The two previously failing focused E2E tests and an account-registration/session-persistence check pass after those corrections. The full E2E suite remains incomplete in this audit session.
 
 ## Validation and status
 
 - `npm run verify` — **passed** (typecheck, lint, migration checks, contract tests, production build).
 - `git diff --check` — **passed** at the last inspection.
 - Browser preview — **rendered locally after scene startup**, with the limitations above; remote Render preview remained unavailable during wake-up.
-- Playwright E2E — **partial; not a full-suite pass**. The first attempt collided with the already-running Vite process. The retry reached tests and passed multiple authenticated room-stage, Escape-return, reduced-motion, forged-session, and mobile portrait checks. Two assertions failed: the Store/Hub/Distribution passage test expects a `Distribution Services` button where the rendered Store & Hub passage exposes `RADARStore` and `RADAR Hub`; the unauthenticated Distribution route test expects a `RADARMusic Distribution Services` heading that is not present. These look like test/route-contract drift and need deliberate resolution. The 54-test suite was terminated before completion; it was not visually validated at all mobile dimensions or hallway camera angles.
-- Changes are local and uncommitted on the dedicated feature branch. Nothing was pushed or deployed.
+- Playwright E2E — three focused checks pass: wing navigation, signed-out Distribution gate, and account registration with session persistence after clearing local storage. The earlier CI run completed 50 tests successfully but failed four assertions across desktop/mobile Chromium; inspection confirms those failures were the stale gate and wing labels corrected in this follow-up. A complete CI rerun on the corrected branch is pending; mobile landscape and every hallway camera angle remain unverified.
+- The initial hallway-audit commit is already pushed to the dedicated feature branch; these follow-up corrections and this report update are pending commit and push. No deployment has been triggered.
 
 ## Recommended next audit/fix slice
 
-1. Resolve whether the two failed E2E expectations are stale or expose route behavior regressions; then rerun the complete suite and verify short-height portrait/landscape plus two-/three-door wing spacing from more than one camera angle.
+1. Rerun the complete E2E suite and verify short-height portrait/landscape plus two-/three-door wing spacing from more than one camera angle.
 2. Add a static, keyboard-accessible destination inventory and complete focus return/containment behavior for the image detail dialog.
 3. Resize the renderer with `ResizeObserver`/visual viewport changes and pause rendering when the document is hidden; profile representative mobile GPU/memory conditions.
-4. Correct route-map/handoff drift and align CI typecheck with local verification.
+4. Review any remaining route-map/handoff drift after the route-map correction.
 5. Inspect service-worker cache keys and session-secret defaults as separate privacy/configuration checks.

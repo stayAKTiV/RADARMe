@@ -58,9 +58,7 @@ test.describe("Distribution Services GL stage", () => {
   test("unauthenticated visit shows the restricted gate and no GL canvas", async ({ page }) => {
     await openDistribution(page);
 
-    await expect(
-      page.getByRole("heading", { name: /RADARMusic Distribution Services/i }),
-    ).toBeVisible({
+    await expect(page.getByRole("heading", { name: /^Distribution Services$/i })).toBeVisible({
       timeout: 20_000,
     });
     await expect(page.getByTestId("distribution-gl-stage")).toHaveCount(0);

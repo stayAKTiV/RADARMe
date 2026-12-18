@@ -47,10 +47,8 @@ const COOKIE_OPTIONS = {
   secure: import.meta.env?.PROD === true || process.env.NODE_ENV === "production",
 };
 
-const authRateLimiter = getRuntimeRateLimiter();
-
 async function enforceRateLimit(key: string, limit: number, windowSeconds: number): Promise<void> {
-  const decision = await authRateLimiter.check(key, limit, windowSeconds);
+  const decision = await getRuntimeRateLimiter().check(key, limit, windowSeconds);
   if (!decision.allowed) throw new Error("Too many attempts. Please try again later.");
 }
 
@@ -153,7 +151,7 @@ export const registerArtist = createServerFn({ method: "POST" })
     await issueVerificationCode({
       userId: result.user.id,
       email: result.user.email,
-      limiter: authRateLimiter,
+      limiter: getRuntimeRateLimiter(),
     });
 
     const verified = await readSession(token);

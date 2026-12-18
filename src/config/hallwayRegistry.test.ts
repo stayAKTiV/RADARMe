@@ -42,26 +42,33 @@ test("wing hallways point to every configured branch door", () => {
   }
 });
 
-test("the Distribution wing keeps RADARKit inside Distribution Services", () => {
-  const distributionWing = STUDIO_DOORWAYS.find((d) => d.title === "Distribution & The RADARRoom");
-  assert.ok(
-    distributionWing && distributionWing.entryKind === "wing" && distributionWing.branchDoors,
-  );
-  assert.equal(distributionWing.branchDoors[0].label, "Distribution Services");
-  assert.equal(distributionWing.branchDoors[0].to, "/distribution");
-  assert.equal(distributionWing.branchDoors[1].label, "The RADARRoom");
-  assert.equal(distributionWing.branchDoors[1].to, "/media");
-  assert.ok(!distributionWing.branchDoors.some((door) => door.label === "RADARKit"));
+test("Distribution is a standalone hallway entry", () => {
+  const distribution = STUDIO_DOORWAYS.find((d) => d.id === "door-distribution");
+  assert.ok(distribution);
+  assert.equal(distribution.entryKind, "room");
+  assert.equal(distribution.route, "/distribution");
+  assert.equal(distribution.title, "RADARMusic Distribution Services");
 });
 
-test("the Store/Hub projection carries all three configured doors", () => {
+test("the Store/Hub projection carries exactly its two configured doors", () => {
   const storeHub = STUDIO_DOORWAYS.find((d) => d.title === "Store & Hub");
   assert.ok(storeHub?.branchDoors);
   assert.deepEqual(
     storeHub.branchDoors.map((door) => door.label),
-    ["RADARStore", "RADAR Hub", "Distribution Services"],
+    ["RADARStore", "RADAR Hub"],
   );
-  assert.equal(storeHub.subRooms.length, 3);
+  assert.equal(storeHub.subRooms.length, 2);
+});
+
+test("the RADARKit passage carries RADARKit and The RADARRoom", () => {
+  const kitWing = STUDIO_DOORWAYS.find((d) => d.title === "RADARKit & The RADARRoom");
+  assert.ok(kitWing?.branchDoors);
+  assert.deepEqual(
+    kitWing.branchDoors.map((door) => door.label),
+    ["RADARKit", "The RADARRoom"],
+  );
+  assert.equal(kitWing.branchDoors[0].externalUrl, "https://radarkit.radarcharts.net");
+  assert.equal(kitWing.branchDoors[1].to, "/media");
 });
 
 test("a wing appears exactly once in the hallway", () => {

@@ -86,7 +86,7 @@ export function StudioFloorplanMap({
               <strong className="text-[var(--studio-ink)]">
                 {nearestDoorway.number} · {nearestDoorway.title}
               </strong>
-              . Click any wing on the ring to walk its doorway or enter directly.
+              . Click any doorway on the ring to walk to it or enter directly.
             </p>
           </div>
           <button
@@ -115,7 +115,7 @@ export function StudioFloorplanMap({
               viewBox="0 0 520 520"
               className="mx-auto block h-auto w-full max-w-[420px]"
               role="img"
-              aria-label="Top-down architectural map of the 3D Music Studio Hallway showing your live position, 6 draped windows, and 4 studio doorways"
+              aria-label={`Top-down architectural map of the 3D Music Studio Hallway showing your live position, ${STUDIO_WINDOWS.length} draped windows, and ${STUDIO_DOORWAYS.length} studio doorways`}
             >
               <defs>
                 <radialGradient id="studio-ring-glow" cx="50%" cy="50%" r="50%">
@@ -200,7 +200,8 @@ export function StudioFloorplanMap({
                 letterSpacing="1.2"
                 style={{ fontFamily: "var(--font-hallway-mono)" }}
               >
-                {STUDIO_WALL_FRAMES.length} FRAMES · 4 WINGS
+                {STUDIO_WALL_FRAMES.length} FRAMES ·{" "}
+                {STUDIO_DOORWAYS.filter((door) => door.entryKind === "wing").length} WINGS
               </text>
 
               {/* Interactive Doorway Nodes */}
@@ -307,7 +308,7 @@ export function StudioFloorplanMap({
                         }}
                       >
                         {door.entryKind === "wing"
-                          ? `Wing ${door.number} · 2 Doors`
+                          ? `Wing ${door.number} · ${door.branchDoors?.length ?? door.subRooms.length} Doors`
                           : `Room ${door.number}`}{" "}
                         · {door.side === "outer" ? "Outer Ring" : "Inner Ring"}
                       </span>

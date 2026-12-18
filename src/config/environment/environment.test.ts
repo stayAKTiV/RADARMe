@@ -163,36 +163,45 @@ test("no destination is presented as live without a resolvable target", () => {
 /* Wings                                                               */
 /* ------------------------------------------------------------------ */
 
-test("every wing has two or three doors with unique ids", () => {
+test("every wing has two doors with unique ids", () => {
   const seen = new Set<string>();
   for (const wing of WINGS) {
-    assert.ok(wing.doors.length >= 2 && wing.doors.length <= 3, `${wing.id} door count`);
+    assert.equal(wing.doors.length, 2, `${wing.id} door count`);
     for (const door of wing.doors) {
       assert.ok(!seen.has(door.id), `duplicate door id ${door.id}`);
       seen.add(door.id);
       assert.ok(door.tag.length > 0, `${door.id} needs a plaque tag`);
-      assert.ok(ROOMS[door.roomId], `${door.id} points at unknown room ${door.roomId}`);
+      if (door.roomId) {
+        assert.ok(ROOMS[door.roomId], `${door.id} points at unknown room ${door.roomId}`);
+      }
       assert.ok(door.to || door.externalUrl, `${door.id} must open something`);
     }
   }
 });
 
-test("Store/Hub has three doors and RADARKit is not a hallway door", () => {
+test("Store/Hub and RADARKit passages keep Distribution as a standalone entry", () => {
   const storeHub = WINGS.find((wing) => wing.id === "wing-store-hub");
-  const distributionWing = WINGS.find((wing) => wing.id === "wing-radarkit");
+  const kitWing = WINGS.find((wing) => wing.id === "wing-radarkit");
   assert.ok(storeHub);
   assert.deepEqual(
     storeHub!.doors.map((door) => [door.label, door.to, door.access]),
     [
       ["RADARStore", "/market", "public"],
       ["RADAR Hub", "/hub", "public"],
-      ["Distribution Services", "/distribution", "restricted"],
     ],
   );
-  assert.ok(distributionWing);
-  assert.equal(distributionWing!.doors[0].label, "Distribution Services");
-  assert.equal(distributionWing!.doors[0].to, "/distribution");
-  assert.ok(!WINGS.flatMap((wing) => wing.doors).some((door) => door.label === "RADARKit"));
+  assert.ok(kitWing);
+  assert.deepEqual(
+    kitWing!.doors.map((door) => [door.label, door.to, door.externalUrl]),
+    [
+      ["RADARKit", undefined, "https://radarkit.radarcharts.net"],
+      ["The RADARRoom", "/media", undefined],
+    ],
+  );
+  assert.ok(
+    !WINGS.flatMap((wing) => wing.doors).some((door) => door.label === "Distribution Services"),
+    "Distribution must not be nested in a wing",
+  );
 });
 
 /* ------------------------------------------------------------------ */
@@ -371,7 +380,11 @@ test("roomForPath resolves known paths and their children", () => {
 
 test("no room is orphaned: every room is reachable from the hallway", () => {
   const reachable = new Set<string>(["hallway"]);
-  for (const wing of WINGS) for (const door of wing.doors) reachable.add(door.roomId);
+  for (const wing of WINGS) {
+    for (const door of wing.doors) {
+      if (door.roomId) reachable.add(door.roomId);
+    }
+  }
   for (const route of ENVIRONMENT_ROUTES) reachable.add(route.roomId);
   for (const id of ROOM_ORDER) {
     assert.ok(reachable.has(id), `${id} is not reachable from the hallway`);

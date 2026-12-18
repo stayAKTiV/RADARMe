@@ -118,7 +118,7 @@ test("wall images carry supplied-set metadata", () => {
 
 test("the hallway has one two-position information board per destination bay", () => {
   assert.equal(scene.boards.length, scene.doors.length);
-  assert.equal(scene.boards.length, 5);
+  assert.equal(scene.boards.length, 6);
   assert.equal(new Set(scene.boards.map((board) => board.id)).size, scene.boards.length);
   for (const board of scene.boards) {
     assert.equal(board.kind, "board");
@@ -131,9 +131,9 @@ test("the hallway has one two-position information board per destination bay", (
   }
 });
 
-test("the Phase 1 gallery exposes twenty unique frame slots", () => {
-  assert.equal(scene.frames.length, 20);
-  assert.equal(new Set(scene.frames.map((frame) => frame.id)).size, 20);
+test("the Phase 1 gallery exposes twenty-four unique frame slots", () => {
+  assert.equal(scene.frames.length, 24);
+  assert.equal(new Set(scene.frames.map((frame) => frame.id)).size, 24);
   for (const door of scene.doors) {
     assert.equal(scene.frames.filter((frame) => frame.bayIndex === door.bayIndex).length, 4);
   }

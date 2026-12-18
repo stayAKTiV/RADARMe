@@ -200,8 +200,8 @@ export interface WingDoor {
   subtitle: string;
   description: string;
   accentHex: string;
-  /** Room this door opens. */
-  roomId: RoomId;
+  /** Internal room this door opens, when it stays inside RADARMe. */
+  roomId?: RoomId;
   /** Internal route, when the door opens an in-app room. */
   to?: string;
   /** External URL, when the door leaves the building. */
@@ -225,7 +225,7 @@ export interface EnvironmentWing {
   title: string;
   subtitle: string;
   description: string;
-  /** Two or three doors. A wing is never a pair of unrelated cards. */
+  /** Exactly two doors. A wing is never a pair of unrelated cards. */
   doors: WingDoor[];
   /** Curated identity image integrated into the architecture. */
   featureImage?: AssetRef;

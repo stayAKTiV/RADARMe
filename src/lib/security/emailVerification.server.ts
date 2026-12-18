@@ -18,6 +18,9 @@ interface TokenRecord {
   tokenHash: string;
   expiresAt: number;
   consumedAt?: number;
+  /** Only set on the local test-double path, so a developer without an email
+   * provider can still complete sign-up. Never set in production. */
+  devCode?: string;
 }
 
 const localTokens = new Map<string, TokenRecord>();
@@ -128,7 +131,10 @@ export async function issueVerificationCode(input: {
     expiresAt: Date.now() + TOKEN_TTL_MS,
   };
   if (config()) await insertSupabaseToken(record, code);
-  else localTokens.set(record.userId, record);
+  else {
+    record.devCode = code;
+    localTokens.set(record.userId, record);
+  }
   const delivery = await (input.send ?? provider()).sendCode({ email: input.email, code });
   if (!delivery.ok) {
     if (!config()) localTokens.delete(record.userId);
@@ -174,3 +180,19 @@ export async function confirmVerificationCode(input: {
 }
 
 export const verificationConstants = { TOKEN_TTL_MS, CODE_LIMIT, CODE_WINDOW_SECONDS } as const;
+
+/**
+ * Dev-only read-back of the pending code. With no email provider configured
+ * there is nowhere the code could have been delivered, so showing it to the
+ * signed-in developer is the honest alternative to a verification step that
+ * can never be completed. Returns null in production and whenever tokens are
+ * stored in Supabase rather than the local test-double.
+ */
+export async function readDevVerificationCode(userId: string): Promise<string | null> {
+  if (isProduction() || config()) return null;
+  const record = localTokens.get(userId);
+  if (!record || record.consumedAt || record.expiresAt <= Date.now() || !record.devCode) {
+    return null;
+  }
+  return record.devCode;
+}

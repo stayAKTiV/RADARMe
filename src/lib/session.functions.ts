@@ -20,6 +20,7 @@ import {
 import {
   confirmVerificationCode,
   issueVerificationCode,
+  readDevVerificationCode,
 } from "./security/emailVerification.server";
 import { getRuntimeRateLimiter } from "./security/rateLimit.server";
 
@@ -282,5 +283,20 @@ export const completeArtistOnboarding = createServerFn({ method: "POST" }).handl
     await markOnboarded(user.id);
     const token = getCookie(SESSION_COOKIE);
     return toPublicSession(await readSession(token));
+  },
+);
+
+/**
+ * Dev-only: read back the pending verification code.
+ *
+ * `readDevVerificationCode` returns null outside the local test-double setup
+ * (production, or a configured email provider/Supabase), so this answers null
+ * everywhere it would be a leak. The verify page shows the code only when a
+ * real code is actually returned.
+ */
+export const peekDevVerificationCode = createServerFn({ method: "GET" }).handler(
+  async (): Promise<{ code: string | null }> => {
+    const user = await requireUser();
+    return { code: await readDevVerificationCode(user.id) };
   },
 );

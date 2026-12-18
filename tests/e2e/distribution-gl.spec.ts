@@ -32,8 +32,13 @@ async function signUpAndOnboard(page: Page) {
   await page.getByRole("button", { name: /Continue/i }).click();
   await expect(page).toHaveURL(/\/auth\/verify/, { timeout: 20_000 });
 
+  // No email provider runs in this environment, so the server surfaces the
+  // issued code on the page (dev-only). Enter it exactly as issued.
+  const devCode = page.getByTestId("dev-verification-code-value");
+  await expect(devCode).toHaveText(/^\d{6}$/, { timeout: 20_000 });
+  const code = (await devCode.textContent()) ?? "";
   for (let i = 1; i <= 6; i++) {
-    await page.getByLabel(`Digit ${i}`).fill("1");
+    await page.getByLabel(`Digit ${i}`).fill(code[i - 1]);
   }
   await page.getByRole("button", { name: /Verify email/i }).click();
   await expect(page).toHaveURL(/\/onboarding\/profile/, { timeout: 20_000 });

@@ -16,9 +16,20 @@ import { precacheMap } from "@/features/registry";
  */
 const ROOM_MEDIA_MAP: Record<string, string[]> = precacheMap();
 
+export interface BoundedCacheStats {
+  hits: number;
+  misses: number;
+  evictions: number;
+  size: number;
+  maxEntries: number;
+}
+
 export class BoundedCache<K, V> {
   private readonly maxEntries: number;
   private readonly store = new Map<K, V>();
+  private hits = 0;
+  private misses = 0;
+  private evictions = 0;
 
   constructor(maxEntries = 32) {
     this.maxEntries = Math.max(1, maxEntries);
@@ -26,10 +37,14 @@ export class BoundedCache<K, V> {
 
   get(key: K): V | undefined {
     const val = this.store.get(key);
-    if (val === undefined) return undefined;
+    if (val === undefined) {
+      this.misses += 1;
+      return undefined;
+    }
     // Refresh recency
     this.store.delete(key);
     this.store.set(key, val);
+    this.hits += 1;
     return val;
   }
 
@@ -40,6 +55,7 @@ export class BoundedCache<K, V> {
       const oldestKey = this.store.keys().next().value;
       if (oldestKey !== undefined) {
         this.store.delete(oldestKey);
+        this.evictions += 1;
       }
     }
     this.store.set(key, value);
@@ -51,6 +67,17 @@ export class BoundedCache<K, V> {
 
   get size(): number {
     return this.store.size;
+  }
+
+  /** Observable cache statistics for Guardian's cache monitor. */
+  stats(): BoundedCacheStats {
+    return {
+      hits: this.hits,
+      misses: this.misses,
+      evictions: this.evictions,
+      size: this.store.size,
+      maxEntries: this.maxEntries,
+    };
   }
 
   clear(): void {

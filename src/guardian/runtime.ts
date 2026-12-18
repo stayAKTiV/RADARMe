@@ -26,7 +26,7 @@ import { deserializeSnapshot, type GuardianSnapshot, type GuardianStateStore } f
 import { RegressionGuard } from "./regression";
 import { ToolRegistry } from "./toolRegistry";
 import type { TrustedOwnerDirectory } from "./permissions";
-import type { GuardianTask, PermissionLevel } from "./types";
+import type { GuardianEvent, GuardianTask, PermissionLevel } from "./types";
 
 export interface GuardianRuntimeOptions {
   permissionLevel: PermissionLevel;
@@ -72,7 +72,8 @@ export class GuardianRuntime {
   private readonly store?: GuardianStateStore;
   private readonly now: () => string;
   private readonly maxConcurrentJobs: number;
-  private readonly jobs = new Map<string, JobHandle>();
+  private jobs = new Map<string, JobHandle>();
+  private recentEvents: GuardianEvent[] = [];
   private running = false;
   private stoppedAt?: string;
   private lastSnapshotAt?: string;
@@ -120,6 +121,10 @@ export class GuardianRuntime {
   restore(snapshot: GuardianSnapshot): void {
     this.core.orchestrator.restore(snapshot.tasks);
     this.incidents.restore(snapshot.incidents ?? []);
+    this.recentEvents = (snapshot.events ?? []).map((event) => ({
+      ...event,
+      payload: { ...event.payload },
+    }));
     this.regression.restoreWaivers(snapshot.waivers);
     if (snapshot.baseline) {
       this.regression.setBaseline({
@@ -152,6 +157,7 @@ export class GuardianRuntime {
           }
         : undefined,
       lastVerifiedCommit: this.lastVerifiedCommit,
+      events: this.recentEvents,
       waivers: this.regression.listWaivers(),
       audit: this.core.audit.snapshot().slice(-500),
     };
@@ -230,6 +236,26 @@ export class GuardianRuntime {
       subject: commit,
       outcome: "accepted",
     });
+  }
+
+  /** Records one processed event in the bounded durable event log. */
+  recordEvent(event: GuardianEvent): void {
+    this.recentEvents.push(event);
+    if (this.recentEvents.length > 200) {
+      this.recentEvents = this.recentEvents.slice(-200);
+    }
+    this.core.audit.append({
+      at: this.now(),
+      actor: "guardian.runtime",
+      action: "event.recorded",
+      subject: event.id,
+      outcome: "accepted",
+      detail: event.kind,
+    });
+  }
+
+  recentEventLog(): GuardianEvent[] {
+    return this.recentEvents.map((event) => ({ ...event, payload: { ...event.payload } }));
   }
 
   get lastKnownVerifiedCommit(): string | undefined {

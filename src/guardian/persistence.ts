@@ -13,7 +13,7 @@
 
 import type { Incident } from "./incidents";
 import type { Waiver } from "./regression";
-import type { GuardianTask } from "./types";
+import type { GuardianEvent, GuardianTask } from "./types";
 
 export const SNAPSHOT_VERSION = 2;
 
@@ -30,6 +30,8 @@ export interface GuardianSnapshot {
   };
   /** Last commit whose verification passed, when known. */
   lastVerifiedCommit?: string;
+  /** Bounded recent event log (durable event storage rides the snapshot). */
+  events?: GuardianEvent[];
   waivers: Waiver[];
   audit: Array<{
     seq: number;

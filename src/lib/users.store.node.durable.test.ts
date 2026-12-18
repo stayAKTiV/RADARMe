@@ -23,12 +23,20 @@ process.env.RADARME_DB_PATH = dbPath;
 
 const { createNodeStore, closeDb, corruptUserGenresForTest } = await import("./users.store.node");
 
+function pinDbPath(): void {
+  // Test bodies run after every suite bundle has been imported, and another
+  // suite may have re-pointed the shared RADARME_DB_PATH in the meantime.
+  // Re-pin it before any store is opened so each scenario uses its own file.
+  process.env.RADARME_DB_PATH = dbPath;
+}
+
 test.after(async () => {
   closeDb();
   rmSync(dir, { recursive: true, force: true });
 });
 
 test("a created account is written to disk and survives a store restart", async () => {
+  pinDbPath();
   const first = createNodeStore();
   const created = await first.createUser({
     email: "durable.artist@radarme.test",
@@ -58,6 +66,7 @@ test("a created account is written to disk and survives a store restart", async 
 });
 
 test("a profile update and onboarding flag persist across a restart", async () => {
+  pinDbPath();
   const first = createNodeStore();
   const created = await first.createUser({
     email: "profile.flow@radarme.test",
@@ -86,6 +95,7 @@ test("a profile update and onboarding flag persist across a restart", async () =
 });
 
 test("unique email and username constraints hold against persisted state", async () => {
+  pinDbPath();
   const store = createNodeStore();
   const duplicateEmail = await store.createUser({
     email: "durable.artist@radarme.test",
@@ -113,6 +123,7 @@ test("unique email and username constraints hold against persisted state", async
 });
 
 test("a corrupt backing file degrades to an empty store instead of crashing", async () => {
+  pinDbPath();
   const store = createNodeStore();
   await store.createUser({
     email: "corrupt.case@radarme.test",

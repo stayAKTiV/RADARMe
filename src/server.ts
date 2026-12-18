@@ -2,6 +2,10 @@ import "./lib/error-capture";
 
 import { consumeLastCapturedError } from "./lib/error-capture";
 import { renderErrorPage } from "./lib/error-page";
+import {
+  GUARDIAN_WEBHOOK_PATH,
+  handleGuardianWebhookRequest,
+} from "./guardian/webhookEndpoint.server";
 
 type ServerEntry = {
   fetch: (request: Request, env: unknown, ctx: unknown) => Promise<Response> | Response;
@@ -16,6 +20,15 @@ async function getServerEntry(): Promise<ServerEntry> {
     );
   }
   return serverEntryPromise;
+}
+
+// Guardian's webhook ingest is handled before the TanStack pipeline: signature
+// verification needs the exact raw bytes, and the runtime must boot even for
+// pure API traffic.
+async function handleGuardianWebhookIfMatched(request: Request): Promise<Response | undefined> {
+  const pathname = new URL(request.url).pathname;
+  if (pathname !== GUARDIAN_WEBHOOK_PATH) return undefined;
+  return handleGuardianWebhookRequest(request);
 }
 
 // h3 swallows in-handler throws into a normal 500 Response with body
@@ -47,6 +60,8 @@ function isH3SwallowedErrorBody(body: string): boolean {
 export default {
   async fetch(request: Request, env: unknown, ctx: unknown) {
     try {
+      const guardianResponse = await handleGuardianWebhookIfMatched(request);
+      if (guardianResponse) return guardianResponse;
       const handler = await getServerEntry();
       const response = await handler.fetch(request, env, ctx);
       return await normalizeCatastrophicSsrResponse(response);

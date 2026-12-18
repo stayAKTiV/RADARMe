@@ -199,16 +199,117 @@ export interface EnvironmentRoom {
 
 export interface WingDoor {
   id: string;
+  /** Overhead plaque tag, e.g. "Door A · Store". */
+  tag: string;
   label: string;
+  subtitle: string;
+  description: string;
+  accentHex: string;
+  /** Room this door opens. */
   roomId: RoomId;
+  /** Internal route, when the door opens an in-app room. */
+  to?: string;
+  /** External URL, when the door leaves the building. */
+  externalUrl?: string;
+  access: AccessTier;
+  status: EnvironmentStatus;
+  /** Secondary links shown under the door. */
+  subLinks?: Array<{ label: string; to: string }>;
+}
+
+/**
+ * Which side of the hallway a wing opens onto.
+ * Distinct from `HallwayWallSide` ("outer" | "inner"), which describes the
+ * curved wall geometry. A wing is a cross-hallway, so it is left or right.
+ */
+export type WingSide = "left" | "right";
+
+export interface EnvironmentWing {
+  id: string;
+  number: string;
+  title: string;
+  subtitle: string;
+  description: string;
+  /** Two or three doors. A wing is never a pair of unrelated cards. */
+  doors: WingDoor[];
+  /** Curated identity image integrated into the architecture. */
+  featureImage?: AssetRef;
+  returnTo: RoomId;
+  side: WingSide;
+  angle: number;
+  accentHex: string;
+}
+
+/* ------------------------------------------------------------------ */
+/* Hallway anchors (what the 3D scene renders)                         */
+/* ------------------------------------------------------------------ */
+
+export interface HallwayDoorwayAnchor {
+  id: string;
+  kind: "doorway";
+  entryKind: "room" | "wing";
+  number: string;
+  title: string;
+  signLabel: string;
+  subtitle: string;
+  description: string;
+  route?: string;
+  subRooms: Array<{ label: string; to: string; externalUrl?: string }>;
+  branchDoors?: WingDoor[];
   side: HallwayWallSide;
-  position: number;
+  angle: number;
+  accentHex: string;
+  access: AccessTier;
   status: EnvironmentStatus;
 }
 
-export interface Wing {
+export interface HallwayWindowAnchor {
   id: string;
+  kind: "window";
+  slotIndex: number;
+  angle: number;
+  width: number;
+  height: number;
+  sillY: number;
   label: string;
-  description: string;
-  doors: WingDoor[];
+}
+
+export interface HallwayFrameAnchor {
+  id: string;
+  kind: "frame";
+  number: string;
+  title: string;
+  artist: string;
+  era: string;
+  note: string;
+  side: HallwayWallSide;
+  angle: number;
+  imageUrl?: string;
+}
+
+export type HallwayAnchor = HallwayDoorwayAnchor | HallwayFrameAnchor;
+
+/* ------------------------------------------------------------------ */
+/* Intelligence layer                                                  */
+/* ------------------------------------------------------------------ */
+
+export interface AssistantLayerConfig {
+  id: "assistant";
+  /** Placeholder until the owner supplies final artwork. */
+  icon: AssetRef;
+  /** Restrained green glow, per brand direction. */
+  glowHex: string;
+  /** Must remain reachable from every room. */
+  availableInRooms: RoomId[];
+  /** Chat is dismissible and never blocks navigation. */
+  dismissible: boolean;
+  /** Screen position is user-movable and persisted. */
+  movable: boolean;
+  /** Capabilities that are actually wired. Others must be marked pending. */
+  capabilities: Array<{
+    id: string;
+    label: string;
+    status: EnvironmentStatus;
+    note?: string;
+  }>;
 }

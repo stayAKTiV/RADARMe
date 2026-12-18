@@ -973,6 +973,11 @@ export const StudioHallway3D = forwardRef<StudioHallwayHandle, StudioHallway3DPr
       // visual reward for turning around, not another set of destinations.
       // Keep the source list in hallwayScene.ts so the gallery can grow
       // without changing the renderer's scene model.
+      const orientInnerWallArt = (object: THREE.Object3D, angle: number) => {
+        // PlaneGeometry faces local +Z. Point that face radially outward
+        // from the inner wall and into the corridor.
+        object.rotation.y = Math.PI / 2 - angle;
+      };
       const backGalleryFrameW = 0.96;
       const backGalleryFrameH = 1.38;
       const backGalleryArtW = backGalleryFrameW - 0.1;
@@ -996,7 +1001,7 @@ export const StudioHallway3D = forwardRef<StudioHallwayHandle, StudioHallway3DPr
       const backGalleryMat = track(
         new THREE.MeshStandardMaterial({ color: 0xf4efe6, roughness: 0.92 }),
       );
-      const backGalleryRadius = HALLWAY_R_INNER + 0.08;
+      const backGalleryRadius = HALLWAY_R_INNER + 0.16;
       const backGalleryY = 2.12;
       const backGalleryTextureAspect = backGalleryArtW / backGalleryArtH;
 
@@ -1006,7 +1011,7 @@ export const StudioHallway3D = forwardRef<StudioHallwayHandle, StudioHallway3DPr
         const cosA = Math.cos(angle);
         const sinA = Math.sin(angle);
         group.position.set(backGalleryRadius * cosA, 0, backGalleryRadius * sinA);
-        group.lookAt(0, 0, 0);
+        orientInnerWallArt(group, angle);
 
         const frame = new THREE.Mesh(backGalleryFrameGeo, backGalleryBezelMat);
         frame.position.set(0, backGalleryY, 0.015);
@@ -1023,6 +1028,7 @@ export const StudioHallway3D = forwardRef<StudioHallwayHandle, StudioHallway3DPr
             metalness: 0.02,
             emissive: 0xfff8ef,
             emissiveIntensity: 0.04,
+            side: THREE.DoubleSide,
           }),
         );
         const texture = texLoader.load(
@@ -1226,12 +1232,9 @@ export const StudioHallway3D = forwardRef<StudioHallwayHandle, StudioHallway3DPr
       const sigilGeo = track(new THREE.PlaneGeometry(2.4, 2.4));
       const sigil = new THREE.Mesh(sigilGeo, sigilMat);
       const sigilR = HALLWAY_R_INNER + 0.07;
-      sigil.position.set(
-        sigilR * Math.cos(scene3d.sigil.angle),
-        2.5,
-        sigilR * Math.sin(scene3d.sigil.angle),
-      );
-      sigil.lookAt(0, 2.5, 0);
+      const sigilAngle = scene3d.sigil.angle;
+      sigil.position.set(sigilR * Math.cos(sigilAngle), 2.5, sigilR * Math.sin(sigilAngle));
+      orientInnerWallArt(sigil, sigilAngle);
       scene.add(sigil);
 
       const sigilFrame = new THREE.Mesh(
@@ -1239,7 +1242,7 @@ export const StudioHallway3D = forwardRef<StudioHallwayHandle, StudioHallway3DPr
         brassMat,
       );
       sigilFrame.position.copy(sigil.position);
-      sigilFrame.lookAt(0, 2.5, 0);
+      orientInnerWallArt(sigilFrame, sigilAngle);
       scene.add(sigilFrame);
 
       /* ------------------------------------------------------------ */

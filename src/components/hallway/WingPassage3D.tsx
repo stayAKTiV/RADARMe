@@ -383,7 +383,10 @@ function WingPassageGL({
             return;
           }
           texture.colorSpace = THREE.SRGBColorSpace;
-          texture.anisotropy = Math.min(renderer.capabilities.getMaxAnisotropy(), quality.maxAnisotropy);
+          texture.anisotropy = Math.min(
+            renderer.capabilities.getMaxAnisotropy(),
+            quality.maxAnisotropy,
+          );
           const previous = screenMat.map;
           screenMat.map = texture;
           screenMat.needsUpdate = true;
@@ -471,6 +474,7 @@ function WingPassageGL({
       const accent = safeAccent(door.accentHex);
       const layout = getWingDoorLayout(idx, doors.length);
       const xCenter = layout.xCenter;
+      const doorScale = layout.doorScale;
       const accentColor = new THREE.Color(accent);
 
       const hinge = new THREE.Group();
@@ -482,6 +486,7 @@ function WingPassageGL({
         metalness: 0.16,
       });
       const leaf = new THREE.Mesh(new THREE.BoxGeometry(1.0, 2.2, 0.07), leafMat);
+      leaf.scale.x = doorScale;
       leaf.position.set(layout.leafOffsetX, 1.1, 0);
       leaf.userData.doorIndex = idx;
       hinge.add(leaf);
@@ -497,6 +502,7 @@ function WingPassageGL({
           emissiveIntensity: 0.035,
         }),
       );
+      inset.scale.x = doorScale;
       inset.position.set(layout.leafOffsetX, 1.12, 0.041);
       hinge.add(inset);
 
@@ -508,17 +514,20 @@ function WingPassageGL({
         metalness: 0.62,
       });
       const stripLeft = new THREE.Mesh(new THREE.BoxGeometry(0.06, 2.36, 0.1), trim);
-      stripLeft.position.set(xCenter - 0.55, 1.15, -5.48);
+      stripLeft.position.set(xCenter - 0.55 * doorScale, 1.15, -5.48);
+      stripLeft.scale.x = doorScale;
       stripLeft.userData.doorIndex = idx;
       scene.add(stripLeft);
       pickables.push(stripLeft);
       const stripRight = new THREE.Mesh(new THREE.BoxGeometry(0.06, 2.36, 0.1), trim);
-      stripRight.position.set(xCenter + 0.55, 1.15, -5.48);
+      stripRight.position.set(xCenter + 0.55 * doorScale, 1.15, -5.48);
+      stripRight.scale.x = doorScale;
       stripRight.userData.doorIndex = idx;
       scene.add(stripRight);
       pickables.push(stripRight);
       const stripTop = new THREE.Mesh(new THREE.BoxGeometry(1.16, 0.06, 0.1), trim);
       stripTop.position.set(xCenter, 2.33, -5.48);
+      stripTop.scale.x = doorScale;
       stripTop.userData.doorIndex = idx;
       scene.add(stripTop);
       pickables.push(stripTop);
@@ -531,6 +540,7 @@ function WingPassageGL({
           metalness: 0.7,
         }),
       );
+      threshold.scale.x = doorScale;
       threshold.position.set(xCenter, 0.025, -5.38);
       scene.add(threshold);
 
@@ -554,6 +564,7 @@ function WingPassageGL({
       // The shared hallway texture is pre-mirrored for its rotated facade;
       // wing plaques face the camera directly, so restore readable type here.
       plaque.scale.x = -1;
+      plaque.scale.x *= doorScale;
       plaque.position.set(xCenter, 2.62, -5.44);
       plaque.userData.doorIndex = idx;
       scene.add(plaque);
@@ -569,6 +580,7 @@ function WingPassageGL({
         }),
       );
       spill.rotation.x = -Math.PI / 2;
+      spill.scale.x = doorScale;
       spill.position.set(xCenter, 0.02, -4.8);
       scene.add(spill);
 

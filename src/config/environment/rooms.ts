@@ -404,13 +404,13 @@ const RADARHUB: EnvironmentRoom = {
 };
 
 /* ------------------------------------------------------------------ */
-/* Room 05 — RADARMusic Distribution Services (RESTRICTED)             */
+/* Room 05 — Distribution Services (RESTRICTED)                        */
 /* ------------------------------------------------------------------ */
 
 const DISTRIBUTION: EnvironmentRoom = {
   id: "distribution",
   number: "05",
-  title: "RADARMusic Distribution Services",
+  title: "Distribution Services",
   signLabel: "Distribution Services\nProfessional Studio",
   subtitle: "Restricted · releases · DSP delivery · RADARKit",
   description:

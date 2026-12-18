@@ -88,7 +88,7 @@ export const ENVIRONMENT_ROUTES: RouteEntry[] = [
   },
   {
     path: "/distribution",
-    label: "RADARMusic Distribution Services",
+    label: "Distribution Services",
     roomId: "distribution",
     exists: true,
     status: "foundation",

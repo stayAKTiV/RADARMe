@@ -47,7 +47,7 @@ test("Distribution is a standalone hallway entry", () => {
   assert.ok(distribution);
   assert.equal(distribution.entryKind, "room");
   assert.equal(distribution.route, "/distribution");
-  assert.equal(distribution.title, "RADARMusic Distribution Services");
+  assert.equal(distribution.title, "Distribution Services");
 });
 
 test("the Store/Hub projection carries exactly its two configured doors", () => {

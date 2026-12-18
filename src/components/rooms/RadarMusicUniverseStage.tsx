@@ -11,7 +11,8 @@ import {
   type CelestialWaypoint,
 } from "@/lib/universeMath";
 import { createLunarUniverseTextures } from "./universeTextures";
-import { configureSharedRenderer, useSharedWorldRenderer } from "@/lib/world/SharedWorldRenderer";
+import { useSharedWorldRenderer } from "@/lib/world/SharedWorldRendererContext";
+import { configureSharedRenderer } from "@/lib/world/rendererConfig";
 
 const radarmusicRoom = ROOMS.radarmusic;
 

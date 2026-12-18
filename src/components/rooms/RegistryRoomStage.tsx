@@ -6,8 +6,9 @@ import { ROOMS } from "@/config/environment/rooms";
 import type { Destination, EnvironmentRoom, RoomId } from "@/config/environment/types";
 import { useTheme } from "@/lib/theme";
 import { createRoomTextureQueue } from "./roomTextureQueue";
-import { configureSharedRenderer, useSharedWorldRenderer } from "@/lib/world/SharedWorldRenderer";
-import { useWorldController } from "@/lib/world/WorldControllerContext";
+import { useSharedWorldRenderer } from "@/lib/world/SharedWorldRendererContext";
+import { configureSharedRenderer } from "@/lib/world/rendererConfig";
+import { useWorldController } from "@/lib/world/WorldControllerHooks";
 
 /**
  * RegistryRoomStage — the L1 environment layer, rendered from data.

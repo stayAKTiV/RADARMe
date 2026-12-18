@@ -66,7 +66,7 @@ function VerifyRoute() {
     setError(null);
     setBusy(true);
     try {
-      await verifyEmail();
+      await verifyEmail(digits.join(""));
       navigate({ to: "/onboarding/profile" });
     } catch {
       setError("That code didn't work. Try again.");

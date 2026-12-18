@@ -22,7 +22,8 @@ import { AppShell } from "../components/layout/AppShell";
 import { RadarSitePreloader } from "../components/loading/RadarSitePreloader";
 import { ErrorBoundary } from "../components/ErrorBoundary";
 import { useTvDpadNavigation } from "../hooks/use-tv-dpad-navigation";
-import { WorldControllerProvider, useSyncWorldRoute } from "../lib/world/WorldControllerContext";
+import { WorldControllerProvider } from "../lib/world/WorldControllerContext";
+import { useSyncWorldRoute } from "../lib/world/WorldControllerHooks";
 import { SharedWorldRendererProvider } from "../lib/world/SharedWorldRenderer";
 
 function NotFoundComponent() {

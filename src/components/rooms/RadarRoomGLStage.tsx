@@ -3,8 +3,9 @@ import * as THREE from "three";
 import { useNavigate } from "@tanstack/react-router";
 import { ErrorBoundary } from "@/components/ErrorBoundary";
 import { studioAudio } from "@/lib/studioAudio";
-import { useWorldController } from "@/lib/world/WorldControllerContext";
-import { configureSharedRenderer, useSharedWorldRenderer } from "@/lib/world/SharedWorldRenderer";
+import { useWorldController } from "@/lib/world/WorldControllerHooks";
+import { useSharedWorldRenderer } from "@/lib/world/SharedWorldRendererContext";
+import { configureSharedRenderer } from "@/lib/world/rendererConfig";
 
 type RoomPropId = "tv" | "vinyl" | "boombox" | "telephone" | "portrait";
 

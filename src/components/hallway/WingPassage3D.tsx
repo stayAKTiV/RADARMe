@@ -4,7 +4,8 @@ import { ErrorBoundary } from "@/components/ErrorBoundary";
 import type { BranchDoorDestination, StudioDoorway } from "@/config/hallwayRegistry";
 import { getWingDoorLayout } from "@/lib/doorwayGeometry";
 import { createArchitecturalDoorSignTexture } from "./hallwayTextures";
-import { configureSharedRenderer, useSharedWorldRenderer } from "@/lib/world/SharedWorldRenderer";
+import { useSharedWorldRenderer } from "@/lib/world/SharedWorldRendererContext";
+import { configureSharedRenderer } from "@/lib/world/rendererConfig";
 
 interface WingPassage3DProps {
   wing: StudioDoorway;

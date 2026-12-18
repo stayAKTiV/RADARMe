@@ -31,7 +31,7 @@ import { STUDIO_DOORWAYS } from "@/config/hallwayRegistry";
 import { useTheme } from "@/lib/theme";
 import type { TimeOfDay } from "@/lib/timeOfDay";
 import { routeEntryForPath } from "@/config/environment/routeMap";
-import { useWorldController } from "@/lib/world/WorldControllerContext";
+import { useWorldController } from "@/lib/world/WorldControllerHooks";
 
 export const Route = createFileRoute("/")({
   head: () => ({

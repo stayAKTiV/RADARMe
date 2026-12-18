@@ -25,7 +25,7 @@ import { type StudioDoorway } from "@/config/hallwayRegistry";
 import { studioAudio, type StudioAudioSnapshot } from "@/lib/studioAudio";
 import { useTheme, type ThemeMode } from "@/lib/theme";
 import { routeEntryForPath } from "@/config/environment/routeMap";
-import { useWorldController } from "@/lib/world/WorldControllerContext";
+import { useWorldController } from "@/lib/world/WorldControllerHooks";
 
 // three.js is ~1 MB. The wing passage is only mounted when a visitor walks into
 // a wing, so it is split out of the entry chunk and fetched on demand.

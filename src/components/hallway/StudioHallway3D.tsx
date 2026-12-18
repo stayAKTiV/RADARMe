@@ -35,7 +35,8 @@ import {
 } from "@/lib/hallwayMath";
 import { computeTimeOfDay, type TimeOfDay } from "@/lib/timeOfDay";
 import type { Theme } from "@/lib/theme";
-import { configureSharedRenderer, useSharedWorldRenderer } from "@/lib/world/SharedWorldRenderer";
+import { useSharedWorldRenderer } from "@/lib/world/SharedWorldRendererContext";
+import { configureSharedRenderer } from "@/lib/world/rendererConfig";
 import {
   createBirdTexture,
   createDoorSignTexture,

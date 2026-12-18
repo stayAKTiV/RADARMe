@@ -23,6 +23,7 @@ import {
   registerForEvent,
   updateEvent,
 } from "./events.server";
+import { getRuntimeRateLimiter } from "./security/rateLimit.server";
 
 /**
  * Event server functions.
@@ -49,6 +50,8 @@ async function requireActor(): Promise<Actor> {
   if (!actor) throw new Error(fail("unauthenticated").message);
   return actor;
 }
+
+const eventRateLimiter = getRuntimeRateLimiter();
 
 function throwFailure(reason: EventErrorCode, message?: string): never {
   throw new Error(message ?? fail(reason).message);
@@ -129,6 +132,9 @@ export const registerForEventServer = createServerFn({ method: "POST" })
   })
   .handler(async ({ data }): Promise<PublicRegistration> => {
     const actor = await requireActor();
+    const decision = await eventRateLimiter.check(`event-registration:${actor.id}`, 20, 15 * 60);
+    if (!decision.allowed)
+      throw new Error("Too many registration attempts. Please try again later.");
     const result = await registerForEvent(data.eventId, actor.id);
     if (!result.ok) throwFailure(result.reason, result.message);
     return result.registration;

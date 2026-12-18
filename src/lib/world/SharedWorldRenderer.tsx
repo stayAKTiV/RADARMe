@@ -1,24 +1,9 @@
-import {
-  createContext,
-  useContext,
-  useLayoutEffect,
-  useMemo,
-  useRef,
-  useState,
-  type ReactNode,
-} from "react";
+import { useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import * as THREE from "three";
-import type { EnvironmentId, WorldRendererHost } from "./types";
-import { useWorldController } from "./WorldControllerContext";
-
-export interface SharedWorldRenderer {
-  renderer: THREE.WebGLRenderer | null;
-  attachCanvas(container: HTMLElement): void;
-  detachCanvas(container?: HTMLElement): void;
-  registerFrameLoop(callback: (now: number) => void): () => void;
-}
-
-const SharedWorldRendererContext = createContext<SharedWorldRenderer | null>(null);
+import type { WorldRendererHost } from "./types";
+import { useWorldController } from "./WorldControllerHooks";
+import { WorldResourceManager, type ResourceSnapshot } from "./resourceManager";
+import { SharedWorldRendererContext, type SharedWorldRenderer } from "./SharedWorldRendererContext";
 
 /**
  * Owns the only WebGLRenderer used by the spatial world. Environment adapters
@@ -30,10 +15,15 @@ export function SharedWorldRendererProvider({ children }: { children: ReactNode 
   const rendererRef = useRef<THREE.WebGLRenderer | null>(null);
   const frameCallbackRef = useRef<((now: number) => void) | null>(null);
   const frameIdRef = useRef<number | null>(null);
+  const resourceManagerRef = useRef(new WorldResourceManager());
   const [renderer, setRenderer] = useState<THREE.WebGLRenderer | null>(null);
+  const [resources, setResources] = useState<ResourceSnapshot>(
+    resourceManagerRef.current.snapshot(),
+  );
 
   useLayoutEffect(() => {
     if (rendererRef.current) return;
+    const resourceManager = resourceManagerRef.current;
     const instance = new THREE.WebGLRenderer({
       antialias: true,
       powerPreference: "high-performance",
@@ -41,6 +31,7 @@ export function SharedWorldRendererProvider({ children }: { children: ReactNode 
       stencil: true,
       preserveDrawingBuffer: false,
     });
+    resourceManager.registerRenderer();
     instance.outputColorSpace = THREE.SRGBColorSpace;
     instance.toneMapping = THREE.ACESFilmicToneMapping;
     rendererRef.current = instance;
@@ -50,6 +41,7 @@ export function SharedWorldRendererProvider({ children }: { children: ReactNode 
       frameIdRef.current = window.requestAnimationFrame(tick);
       frameCallbackRef.current?.(now);
     };
+    resourceManager.registerAnimationLoop();
     frameIdRef.current = window.requestAnimationFrame(tick);
 
     const host: WorldRendererHost = {
@@ -66,6 +58,9 @@ export function SharedWorldRendererProvider({ children }: { children: ReactNode 
           frameIdRef.current = null;
         }
         frameCallbackRef.current = null;
+        resourceManager.disposeAnimationLoop();
+        resourceManager.disposeRenderer();
+        setResources(resourceManager.snapshot());
         rendererRef.current?.dispose();
         rendererRef.current = null;
       },
@@ -80,6 +75,9 @@ export function SharedWorldRendererProvider({ children }: { children: ReactNode 
         frameIdRef.current = null;
       }
       frameCallbackRef.current = null;
+      resourceManager.disposeAnimationLoop();
+      resourceManager.disposeRenderer();
+      setResources(resourceManager.snapshot());
       instance.dispose();
       rendererRef.current = null;
     };
@@ -88,6 +86,7 @@ export function SharedWorldRendererProvider({ children }: { children: ReactNode 
   const value = useMemo<SharedWorldRenderer>(
     () => ({
       renderer,
+      resources,
       attachCanvas(container) {
         const canvas = rendererRef.current?.domElement;
         if (!canvas) return;
@@ -109,7 +108,7 @@ export function SharedWorldRendererProvider({ children }: { children: ReactNode 
         };
       },
     }),
-    [renderer],
+    [renderer, resources],
   );
 
   return (
@@ -122,19 +121,4 @@ export function SharedWorldRendererProvider({ children }: { children: ReactNode 
       />
     </SharedWorldRendererContext.Provider>
   );
-}
-
-export function useSharedWorldRenderer(): SharedWorldRenderer {
-  const value = useContext(SharedWorldRendererContext);
-  if (!value)
-    throw new Error("useSharedWorldRenderer must be used inside SharedWorldRendererProvider");
-  return value;
-}
-
-export function configureSharedRenderer(renderer: THREE.WebGLRenderer, environment: EnvironmentId) {
-  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
-  renderer.autoClear = true;
-  renderer.shadowMap.enabled = false;
-  renderer.setRenderTarget(null);
-  renderer.domElement.dataset.worldEnvironment = environment;
 }

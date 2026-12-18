@@ -500,7 +500,11 @@ try {
   const message = error?.stack || String(error);
   console.error(message);
   if (process.env.GITHUB_ACTIONS === "true") {
-    console.log(`::error::${String(error?.message || error).replace(/\n/g, " ").slice(0, 800)}`);
+    console.log(
+      `::error::${String(error?.message || error)
+        .replace(/\n/g, " ")
+        .slice(0, 800)}`,
+    );
   }
   process.exitCode = 1;
 } finally {

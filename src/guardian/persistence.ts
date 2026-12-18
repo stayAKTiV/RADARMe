@@ -11,14 +11,17 @@
  * than silently resetting operational memory.
  */
 
+import type { Incident } from "./incidents";
+import type { Waiver } from "./regression";
 import type { GuardianTask } from "./types";
 
-export const SNAPSHOT_VERSION = 1;
+export const SNAPSHOT_VERSION = 2;
 
 export interface GuardianSnapshot {
   version: typeof SNAPSHOT_VERSION;
   savedAt: string;
   tasks: GuardianTask[];
+  incidents?: Incident[];
   /** Regression baseline commit and results, when recorded. */
   baseline?: {
     commit: string;
@@ -27,7 +30,7 @@ export interface GuardianSnapshot {
   };
   /** Last commit whose verification passed, when known. */
   lastVerifiedCommit?: string;
-  waivers: Array<{ test: string; reason: string; evidence: string[]; acceptedAt: string }>;
+  waivers: Waiver[];
   audit: Array<{
     seq: number;
     at: string;

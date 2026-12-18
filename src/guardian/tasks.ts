@@ -74,7 +74,7 @@ export interface TransitionInput {
 export type TransitionResult = { ok: true; task: GuardianTask } | { ok: false; reason: string };
 
 export class TaskOrchestrator {
-  private readonly tasks = new Map<string, GuardianTask>();
+  private tasks = new Map<string, GuardianTask>();
 
   constructor(private readonly audit: AuditLog) {}
 
@@ -116,6 +116,11 @@ export class TaskOrchestrator {
   get(taskId: string): GuardianTask | undefined {
     const task = this.tasks.get(taskId);
     return task ? { ...task, evidence: [...task.evidence] } : undefined;
+  }
+
+  /** Restores persisted tasks (used when Guardian restarts). */
+  restore(tasks: readonly GuardianTask[]): void {
+    this.tasks = new Map(tasks.map((task) => [task.id, { ...task, evidence: [...task.evidence] }]));
   }
 
   list(): GuardianTask[] {

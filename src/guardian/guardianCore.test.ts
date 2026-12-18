@@ -120,7 +120,7 @@ test("operational state round-trips through a versioned snapshot", async () => {
   };
   const json = serializeSnapshot(snapshot);
   const restored = deserializeSnapshot(json);
-  assert.equal(restored.version, 1);
+  assert.equal(restored.version, 2);
   assert.equal(restored.tasks[0].state, "TRIAGED");
   assert.equal(restored.lastVerifiedCommit, "41d1314");
 
@@ -140,7 +140,7 @@ test("snapshot loading refuses unknown versions and malformed documents", () => 
   );
   assert.throws(() => deserializeSnapshot("{not json"), /invalid json/);
   assert.throws(
-    () => deserializeSnapshot(JSON.stringify({ version: 1, savedAt: "t" })),
+    () => deserializeSnapshot(JSON.stringify({ version: 2, savedAt: "t" })),
     /missing required collections/,
   );
 });

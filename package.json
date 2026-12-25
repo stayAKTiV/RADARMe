@@ -23,7 +23,9 @@
     "prebuild": "node scripts/derive-icons.mjs",
     "build:android": "npm run build && node scripts/create-capacitor-shell.mjs && npx cap sync android",
     "android:sync": "npm run build:android",
-    "android:assemble": "npm run build:android && cd android && ./gradlew assembleDebug bundleRelease"
+    "android:assemble": "npm run build:android && cd android && ./gradlew assembleDebug bundleRelease",
+    "guardian:regression-gate": "node scripts/guardian-regression-gate.mjs",
+    "guardian:record-baseline": "node scripts/guardian-regression-gate.mjs --record"
   },
   "dependencies": {
     "@capacitor/android": "^8.0.0",

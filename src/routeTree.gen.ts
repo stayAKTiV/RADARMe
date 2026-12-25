@@ -12,6 +12,7 @@ import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as AuthRouteImport } from './routes/auth'
 import { Route as DistributionRouteImport } from './routes/distribution'
+import { Route as GuardianRouteImport } from './routes/guardian'
 import { Route as HubRouteImport } from './routes/hub'
 import { Route as IntelligenceRouteImport } from './routes/intelligence'
 import { Route as MarketRouteImport } from './routes/market'
@@ -90,6 +91,11 @@ const AuthRoute = AuthRouteImport.update({
 const DistributionRoute = DistributionRouteImport.update({
   id: '/distribution',
   path: '/distribution',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const GuardianRoute = GuardianRouteImport.update({
+  id: '/guardian',
+  path: '/guardian',
   getParentRoute: () => rootRouteImport,
 } as any)
 const HubRoute = HubRouteImport.update({
@@ -419,6 +425,7 @@ export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/auth': typeof AuthRouteWithChildren
   '/distribution': typeof DistributionRoute
+  '/guardian': typeof GuardianRoute
   '/hub': typeof HubRouteWithChildren
   '/intelligence': typeof IntelligenceRouteWithChildren
   '/market': typeof MarketRoute
@@ -488,6 +495,7 @@ export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/auth': typeof AuthRouteWithChildren
   '/distribution': typeof DistributionRoute
+  '/guardian': typeof GuardianRoute
   '/market': typeof MarketRoute
   '/media': typeof MediaRoute
   '/notifications': typeof NotificationsRoute
@@ -554,6 +562,7 @@ export interface FileRoutesById {
   '/': typeof IndexRoute
   '/auth': typeof AuthRouteWithChildren
   '/distribution': typeof DistributionRoute
+  '/guardian': typeof GuardianRoute
   '/hub': typeof HubRouteWithChildren
   '/intelligence': typeof IntelligenceRouteWithChildren
   '/market': typeof MarketRoute
@@ -625,6 +634,7 @@ export interface FileRouteTypes {
     | '/'
     | '/auth'
     | '/distribution'
+    | '/guardian'
     | '/hub'
     | '/intelligence'
     | '/market'
@@ -694,6 +704,7 @@ export interface FileRouteTypes {
     | '/'
     | '/auth'
     | '/distribution'
+    | '/guardian'
     | '/market'
     | '/media'
     | '/notifications'
@@ -759,6 +770,7 @@ export interface FileRouteTypes {
     | '/'
     | '/auth'
     | '/distribution'
+    | '/guardian'
     | '/hub'
     | '/intelligence'
     | '/market'
@@ -829,6 +841,7 @@ export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   AuthRoute: typeof AuthRouteWithChildren
   DistributionRoute: typeof DistributionRoute
+  GuardianRoute: typeof GuardianRoute
   HubRoute: typeof HubRouteWithChildren
   IntelligenceRoute: typeof IntelligenceRouteWithChildren
   MarketRoute: typeof MarketRoute
@@ -868,6 +881,13 @@ declare module '@tanstack/react-router' {
       path: '/distribution'
       fullPath: '/distribution'
       preLoaderRoute: typeof DistributionRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/guardian': {
+      id: '/guardian'
+      path: '/guardian'
+      fullPath: '/guardian'
+      preLoaderRoute: typeof GuardianRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/hub': {
@@ -1476,6 +1496,7 @@ const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   AuthRoute: AuthRouteWithChildren,
   DistributionRoute: DistributionRoute,
+  GuardianRoute: GuardianRoute,
   HubRoute: HubRouteWithChildren,
   IntelligenceRoute: IntelligenceRouteWithChildren,
   MarketRoute: MarketRoute,

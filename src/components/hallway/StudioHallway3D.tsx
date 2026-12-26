@@ -643,7 +643,9 @@ export const StudioHallway3D = forwardRef<StudioHallwayHandle, StudioHallway3DPr
       const kickGeo = track(new THREE.BoxGeometry(1.46, 0.22, 0.09));
       const handleGeo = track(new THREE.BoxGeometry(0.2, 0.04, 0.08));
       const portalGeo = track(new THREE.PlaneGeometry(1.62, 2.8));
-      const signGeo = track(new THREE.PlaneGeometry(1.96, 0.74));
+      // Keep the plaque visibly inset from the jamb span and preserve its
+      // 1024:384 texture ratio so the label reads as signage, not door trim.
+      const signGeo = track(new THREE.PlaneGeometry(1.78, 0.6675));
       const glowGeo = track(new THREE.PlaneGeometry(2.8, 2.8));
       const hitGeo = track(
         new THREE.BoxGeometry(
@@ -786,7 +788,7 @@ export const StudioHallway3D = forwardRef<StudioHallwayHandle, StudioHallway3DPr
           }),
         );
         const sign = new THREE.Mesh(signGeo, signMat);
-        sign.position.set(0, DOOR_HEIGHT + 0.7, -0.06);
+        sign.position.set(0, DOOR_HEIGHT + 0.82, -0.06);
         group.add(sign);
 
         const hit = new THREE.Mesh(hitGeo, track(new THREE.MeshBasicMaterial({ visible: false })));

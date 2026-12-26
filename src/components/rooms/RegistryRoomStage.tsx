@@ -848,9 +848,12 @@ function RegistryRoomGL({ room }: { room: EnvironmentRoom }) {
         baseY,
         artifact,
       };
+      // Hover highlighting and activation have separate eligibility rules:
+      // every exhibit can be highlighted, while only live selectable routes
+      // enter the click raycast list below.
+      artifact.userData.hsIndex = index;
+      plinth.userData.hsIndex = index;
       if (dest && hs.interaction === "select" && dest.status !== "pending") {
-        artifact.userData.hsIndex = index;
-        plinth.userData.hsIndex = index;
         exhibit.pickables.push(artifact, plinth);
         pickables.push(artifact, plinth);
       }

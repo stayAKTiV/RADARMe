@@ -62,7 +62,6 @@ export const ENVIRONMENT_ROUTES: RouteEntry[] = [
     environment: true,
     responsibility:
       "Public celestial room: moon composition, five star signals, deep-space atmosphere.",
-    gap: "Currently renders the distribution page. Must be rebuilt as the public celestial room; the distribution content moves to /distribution.",
   },
   {
     path: "/market",
